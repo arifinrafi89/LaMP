@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A2.2 done: families by SMS).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A2.3: the plan SMS and the drawn phone).*
 
 **How we work (since 28 Nov)**
 
@@ -68,12 +68,17 @@
   - `DELETE /customers/{code}/phone`: STOPPED. It unsubscribes the phone only if it follows no other card.
   - `POST /customers/{code}/remind`: the next plan part, at most once a day (429 `rate_limited` after that), at 08:00 if it's night. 409 if the family isn't ON or the card has no plan. The `family.reminder` job sends it.
   - A payment at the counter queues the receipt SMS (`family.receipt`) when the family is ON.
-- **Next:** flow step 10, **A2.3**:
-  - the plan SMS when the owner (`PUT /customers/{code}/plan`) or the family (the web card's `PUT /cards/{code}/plan`) sets the parts: add `send_plan_sms` to `services.py` with the `plan` template;
-  - `POST /demo/sms` and `GET /demo/sms/thread`, the drawn phone in the demo shop (plan 5.7): put the text through `family/join.handle_text` with a demo address, and show the mock's sent SMS for that address;
-  - `POST /demo/reset`.
-
-  Their stubs are in `contract.py`; the app (Y4.1) already calls them.
+- **A2.3, the plan SMS and the drawn phone (flow step 10), PR #35:**
+  - **The plan SMS:** `patients.set_plan` calls `services.send_plan_sms`, so both the owner's `PUT /customers/{code}/plan` and the family's `POST /cards/{code}/plan` text the plan to a family that is ON (`family.plan_sms`, 08:00 if it's night). The same plan set twice is texted once.
+  - **The drawn phone** (`app/applink/demo.py`, plan 5.7), for demo and team-test shops only (404 for any other shop, 401 without a token):
+    - `POST /demo/sms {text}` puts the text through `join.handle_text` as the phone `sms.DEMO_NUMBER`, then runs the jobs it started (`runner.run_due(..., kinds=("applink.", "family."))`, a few passes), so the card SMS comes back in `replies`;
+    - `GET /demo/sms/thread` lists both directions, from the `demo_sms` table (migration `a005`);
+    - `POST /demo/reset` (204) forgets the phone in that shop: its links, consents, SMS rows, daily limits and thread, and its subscription once no other shop's card uses it. Re-seeding the shop's own figures is A3.3's nightly demo reseed.
+  - **Safety:** `sms.client(kind, address)` always gives the drawn phone the mock, even in sandbox or live mode, and the phone has no quiet hours. A test makes the HTTP client raise to prove it.
+  - **Traps:**
+    - `runner.run_due` returns after a short batch, so jobs queued by the jobs it ran wait for the next pass. Loop if you need them now.
+    - SQLite reuses a deleted row's id unless the table has `sqlite_autoincrement`. `family_contact` has it now, because job dedupe keys name a contact id.
+- **Next:** flow step 11, **I2.3 Capture changes:** `stored_file` (bill photos in the database, since Render's disk is wiped), idempotency keys on captures, the free plan's 10 scans a month (`scan_limit_reached`), and `ai_usage` per shop and month (build plan 2.2, 4.2).
 - **Traps hit today:**
   - The clone path "Applink Hackathon" has a space. `alembic.ini` now lists migration folders one per line; keep it that way.
   - FastAPI here wraps included routers lazily (`_IncludedRouter`). To list every route, walk them the way `tests/tenancy/test_tenancy_routes.py` does.
@@ -107,7 +112,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 7. [x] **A1.4 part 2, CI:** server tests on Postgres, and the migration check (up, down one, up). · on `main` (PR #31)
 8. [x] **A2.1 Callbacks:** the four Applink callbacks (answer first, dedupe, secret, IP list, redaction) and the subscription mirror. · on `main` (PR #32)
 9. [x] **A2.2 part 2, families by SMS:** the facade (`applink/services.py`), `join.py`, both join routes, delivery reports. · on `main` (PRs #33, #34)
-10. [ ] **A2.3 The plan SMS; `/demo/sms`**, the drawn phone's thread, `/demo/reset`.
+10. [x] **A2.3 The plan SMS; `/demo/sms`**, the drawn phone's thread, `/demo/reset`. · on `main` (PR #35)
 11. [ ] **I2.3 Capture changes:** `stored_file`, idempotency, the free plan's 10 scans, `ai_usage`.
 12. [ ] **MP3 locally:** sign in (mock OTP), set up a shop, scan a demo bill, and Today shows the figures, with the app against a local server.
 13. [ ] **A3.1 + I3.2 Credit record:** the CaaS state machine and charging notification; preview, PDF, shares, `/r/{token}`, `on_paid`.
@@ -129,12 +134,12 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 |---|---|---|---|
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
-| Stage 2: core flows in mock mode | 9 | 9 | 13 |
+| Stage 2: core flows in mock mode | 10 | 10 | 13 |
 | Stage 3: money, Plus, AI, families | 4 | 4 | 16 |
 | Stage 4: test, fix, record | 1 | 1 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **43** | **36** | **91** |
+| **All** | **44** | **37** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -186,7 +191,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [ ] **I2.3** Capture changes (`stored_file`, idempotency, free-plan count, `ai_usage`) · **[I]**
 - [x] **A2.1** The four Applink callbacks and the subscription mirror · **[A]** · on `main` (PR #32)
 - [x] **A2.2** Families by SMS: `family/commands.py`, `join.py`, both join routes, templates, delivery reports · **[A]** · on `main` (PRs #13, #33, #34)
-- [ ] **A2.3** The plan SMS; `/demo/sms` and the drawn phone's thread · **[A]**
+- [x] **A2.3** The plan SMS; `/demo/sms` and the drawn phone's thread · **[A]** · on `main` (PR #35)
 - [ ] **A2.4** Sandbox items 1–7 as soon as the apps are approved · **[A]**
 - [x] **Y2.1** Setup flow · **[Y]** · on `main` (PR #3)
 - [x] **Y2.2** Scan · **[Y]** · on `main` (PR #17)

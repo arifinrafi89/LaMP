@@ -35,6 +35,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["pharmacy_id"], ["pharmacy.id"]),
         sa.ForeignKeyConstraint(["consent_id"], ["applink_consent.id"]),
         sa.PrimaryKeyConstraint("id"),
+        sqlite_autoincrement=True,
     )
     op.create_index("ix_family_contact_pharmacy_id", "family_contact", ["pharmacy_id"])
     op.create_index("ix_family_contact_card_code", "family_contact", ["card_code"])

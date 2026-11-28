@@ -98,6 +98,9 @@ def set_plan(db: Session, code: str, parts: int, first_on: date, *,
         notify("owner", f"{d.label} set a payment plan",
                f"{_bdt(d.amount)} {how}, starting {first_on:%d %b}.", link="/customers", db=db)
     db.flush()
+    from app.applink import services  # the facade imports this engine for its SMS texts
+
+    services.send_plan_sms(db, d)  # the plan SMS, if the family gets SMS (plan 3.6)
     return get_card(db, code)
 
 

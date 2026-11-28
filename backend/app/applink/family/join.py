@@ -27,7 +27,6 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.applink import callbacks, codes, sms, subscriptions
-from app.applink.client.factory import client_for
 from app.applink.config import get_settings
 from app.applink.family import commands
 from app.applink.models import ApplinkConsent, FamilyContact, SmsInbound, Subscriber
@@ -187,7 +186,7 @@ def _join(db: Session, shop: Pharmacy, d: PatientDue, address: str, ref_hash: st
     if mirror is not None and mirror.status in codes.ACTIVE_STATUSES:
         turn_on(db, c, now)  # already subscribed (plan 3.4 step 5): no second subscribe
         return c
-    client = client_for(shop.kind)
+    client = sms.client(shop.kind, address)
     reply = client.subscribe("core", address)
     callbacks.deliver_mock(db, client)
     if not reply.ok:
@@ -205,7 +204,7 @@ def _stop(db: Session, address: str, ref_hash: str, now: datetime) -> str:
                                                              Subscriber.subscriber_ref == address))
     if known:
         shop = db.get(Pharmacy, stopped[0].pharmacy_id) if stopped else None
-        client = client_for(shop.kind if shop is not None else None)
+        client = sms.client(shop.kind if shop is not None else None, address)
         client.unsubscribe("core", address)  # Banglalink sends its own goodbye
         callbacks.deliver_mock(db, client)
     return "replied" if known else "ignored"
@@ -227,7 +226,8 @@ def turn_on(db: Session, c: FamilyContact, now: datetime) -> None:
     c.sms_status, c.updated_at = "ON", now
     label = db.scalar(select(PatientDue.label).where(PatientDue.code == c.card_code))
     logbus.log("T1", "FAMILY", "family_sms_on", db, pharmacy=c.pharmacy_id, customer=label)
-    enqueue(db, "family.card_sms", {"contact_id": c.id}, run_at=sms.send_at(now), dedupe_key=f"family.card_sms:{c.id}")
+    enqueue(db, "family.card_sms", {"contact_id": c.id}, run_at=sms.send_at(now, address_of(c)),
+            dedupe_key=f"family.card_sms:{c.id}")
 
 
 @subscriptions.on_change
