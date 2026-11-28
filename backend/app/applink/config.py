@@ -15,6 +15,7 @@ secret are SecretStr, so printing the settings can't leak them.
     APPLINK_CALLBACK_SECRET, APPLINK_CALLBACK_IPS
     APPLINK_TPS, APPLINK_TIMEOUT_S, PRICE_CREDIT_RECORD, PRICE_PLUS_TEXT
 """
+import ipaddress
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import lru_cache
@@ -97,6 +98,12 @@ class ApplinkSettings(BaseSettings):
         # Fail at start-up on a typo, not on the first send.
         return ",".join(sorted(tel.to_tel(n) for n in _split(v)))
 
+    @field_validator("callback_ips")
+    @classmethod
+    def _networks(cls, v: str) -> str:
+        # Addresses or ranges ("203.0.113.7, 198.51.100.0/24"); a typo fails at start-up.
+        return ",".join(str(ipaddress.ip_network(part, strict=False)) for part in _split(v))
+
     @field_validator("price_credit_record")
     @classmethod
     def _allowed_caas_amount(cls, v: Decimal) -> Decimal:
@@ -126,6 +133,13 @@ class ApplinkSettings(BaseSettings):
         """The sandbox allow-list as tel: addresses, or None when it's off (empty)."""
         names = _split(self.allowed_numbers)
         return frozenset(names) if names else None
+
+    @property
+    def callback_networks(self) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] | None:
+        """Where Applink's callbacks may come from, or None while the list is off (empty;
+        Applink hasn't published its ranges, plan 12.2 Q9)."""
+        names = _split(self.callback_ips)
+        return tuple(ipaddress.ip_network(n, strict=False) for n in sorted(names)) if names else None
 
     @property
     def amount_text(self) -> str:

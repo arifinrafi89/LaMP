@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A1.4 part 2, the server suite on Postgres).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A2.1, Applink's callbacks and the subscription mirror).*
 
 **How we work (since 28 Nov)**
 
@@ -42,7 +42,17 @@
   - **Not yet:** no job kinds exist; A3.3 adds them (flow step 16), together with the demo reseed that replaces `_auto_reset` in `main.py`. `tick.yml` is a parked A1.4 item (GitHub settings).
   - **Secrets:** a server with `DEV_MODE=false` now needs `JOBS_TICK_SECRET` (32+ characters) to start. Tests set `JOBS_LOOP=false`.
 - **A1.4 part 2 (flow step 7), PR #31:** `server.yml` now runs the migration check on Postgres 16 (up to every head, `alembic check`, down one on each branch, up again) and the whole server suite on Postgres (`TEST_DATABASE_URL`). The test database runs on Dhaka time with a 10-second `lock_timeout`, and the job stops after 20 minutes.
-- **Next:** flow step 8, **A2.1 Callbacks**: the four Applink callbacks (answer first, dedupe, secret, IP list, redaction) and the subscription mirror.
+- **A2.1 Callbacks (flow step 8), PR #32:** `app/applink/callbacks.py` and `subscriptions.py`; migration `a003` (`subscription_event`).
+  - **The four routes:** `POST /applink/{core|plus}/{secret}/sms/receive`, `/sms/report`, `/subscription/notify`, `/caas/notify`. They are hidden from the OpenAPI schema.
+  - **Checks, in order:**
+    - a wrong path secret, or no `APPLINK_CALLBACK_SECRET` set, answers 404, and so does a source IP outside `APPLINK_CALLBACK_IPS` (empty: the list is off, plan Q9);
+    - a body over 16 KB answers 413, one that isn't a JSON object 400;
+    - another app's `applicationId`, a notification whose `password` doesn't match the app's, or a missing field is answered `S1000` and dropped, with the reason in the log.
+  - **What is kept:** the `password` is removed and never stored or logged. The rest is sealed (`crypto.seal`, purpose `applink.callback`) into a job; `callbacks.opened(payload)` reads it back. The dedupe key (plan 2.3) is an HMAC with `PHONE_PEPPER`, and a repeat is answered and queued once.
+  - **The mirror:** the `applink.subscription_notify` job calls `subscriptions.apply_notification`. One `subscription_event` row per notification; an older notification arriving late is kept but not applied; an unknown subscriber gets an unlinked `subscriber` row (plan 3.4 step 5); an unknown status is kept, not applied. `plan_of` reads the mirror, so Plus turns on and off at the next token refresh.
+  - **For A2.2 and A3.2:** react to a status change with `@subscriptions.on_change`: `fn(db, subscriber, old, new)`, in the same transaction. The jobs `applink.sms_receive`, `applink.sms_report` and `applink.caas_notify` only log the arrival for now; A2.2 and A3.1 replace their handlers at the bottom of `callbacks.py`. Their sealed bodies stay in the `job` table.
+  - **Tests:** `tests/applink/test_applink_callbacks.py` drives the mock's own callbacks (`MockClient.drain()`) through the routes, then runs the jobs.
+- **Next:** flow step 9, **A2.2 part 2, families by SMS**: the facade (`applink/services.py`), `family/join.py` (`LAMP <code>` from `sms/receive` links the card; plan 3.4, 3.5), both join routes behind `FAMILY_JOIN_ROUTES`, delivery reports, and the customer phone and remind routes still in `contract.py`.
 - **Traps hit today:**
   - The clone path "Applink Hackathon" has a space. `alembic.ini` now lists migration folders one per line; keep it that way.
   - FastAPI here wraps included routers lazily (`_IncludedRouter`). To list every route, walk them the way `tests/tenancy/test_tenancy_routes.py` does.
@@ -74,7 +84,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 5. [x] **Per-shop History:** every audit event carries its shop (`audit_log.pharmacy_id`), one hash chain per shop, and `/logs*` (list, export, verify, stream) show only the caller's shop. Then remove the strict xfail in `tests/tenancy/test_tenancy_routes.py`. · on `main` (PR #29)
 6. [x] **A1.3 Jobs:** table, runner inside the web service, scheduler (Asia/Dhaka), tick endpoint; `/ready`. · on `main` (PR #30)
 7. [x] **A1.4 part 2, CI:** server tests on Postgres, and the migration check (up, down one, up). · on `main` (PR #31)
-8. [ ] **A2.1 Callbacks:** the four Applink callbacks (answer first, dedupe, secret, IP list, redaction) and the subscription mirror.
+8. [x] **A2.1 Callbacks:** the four Applink callbacks (answer first, dedupe, secret, IP list, redaction) and the subscription mirror. · on `main` (PR #32)
 9. [ ] **A2.2 part 2, families by SMS:** the facade (`applink/services.py`), `join.py`, both join routes, delivery reports.
 10. [ ] **A2.3 The plan SMS; `/demo/sms`**, the drawn phone's thread, `/demo/reset`.
 11. [ ] **I2.3 Capture changes:** `stored_file`, idempotency, the free plan's 10 scans, `ai_usage`.
@@ -98,12 +108,12 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 |---|---|---|---|
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
-| Stage 2: core flows in mock mode | 7 | 7 | 13 |
+| Stage 2: core flows in mock mode | 8 | 8 | 13 |
 | Stage 3: money, Plus, AI, families | 4 | 4 | 16 |
 | Stage 4: test, fix, record | 1 | 1 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **41** | **34** | **91** |
+| **All** | **42** | **35** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -153,7 +163,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **I2.1** One shared `pharmacy_id` dependency; tenancy harness · **[I]** · on `main` (28 Nov)
 - [x] **I2.2** New routes: `/me`, setup, suppliers, opening, stock, expenses, `/today`, payments, sales days, customers · **[I]** · on `main` (PRs #26, #27, #28)
 - [ ] **I2.3** Capture changes (`stored_file`, idempotency, free-plan count, `ai_usage`) · **[I]**
-- [ ] **A2.1** The four Applink callbacks and the subscription mirror · **[A]**
+- [x] **A2.1** The four Applink callbacks and the subscription mirror · **[A]** · on `main` (PR #32)
 - [ ] **A2.2** Families by SMS: `family/commands.py`, `join.py`, both join routes, templates, delivery reports · **[A]** · part 1 (reading texts, SMS templates in English and Bangla) on `main` (PR #13); joining and delivery reports need the migrations
 - [ ] **A2.3** The plan SMS; `/demo/sms` and the drawn phone's thread · **[A]**
 - [ ] **A2.4** Sandbox items 1–7 as soon as the apps are approved · **[A]**
