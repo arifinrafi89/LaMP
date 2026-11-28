@@ -1,17 +1,20 @@
 """REST endpoints (docs/PLAN.md section 4.1). Thin: all logic is in app.engines."""
 
 import asyncio
+import hashlib
 import importlib
 import json
 import math
+import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, Header, HTTPException, Response, UploadFile
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import PlainTextResponse, StreamingResponse
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -21,7 +24,7 @@ from app.db import models as m
 from app.db.seed import apply_extraction, load_seed
 from app.db.session import get_db
 from app.engines import actions as action_engine
-from app.engines import auth, catalogue, followups, patients, policy, value, wallet
+from app.engines import auth, catalogue, followups, patients, policy, usage, value, wallet
 from app.engines.common import as_of
 from app.engines import logbus
 from app.schemas import (
@@ -63,9 +66,13 @@ from app.schemas import (
     VerifyOut,
 )
 
+from app.api.problems import ApiProblem
+from app.auth import sessions
+
 from . import examples as ex
+from . import idempotency
 from . import customers, me, money, setup, shop
-from .deps import dev_only, require_lender, require_owner
+from .deps import Caller, dev_only, require_lender, require_owner
 
 router = APIRouter()   # public: health, owner unlock, lender catalogue
 owner = APIRouter()    # /pharmacies/{pid}/*: owner session for that pharmacy
@@ -225,24 +232,72 @@ def _capture_out(cap: m.Capture) -> dict:
     return {"id": cap.id, "kind": cap.kind, "status": cap.status, "image_url": None, "extraction": cap.extraction}
 
 
+MAX_UPLOAD = 8 * 1024 * 1024     # 413 above it (build plan 2.2)
+MAX_STORED = 2 * 1024 * 1024     # a stored_file is at most 2 MB (4.2)
+
+
+def _stored_photo(data: bytes) -> tuple[bytes, str] | None:
+    """The bill as kept: rotated, shrunk to 1,600 px and re-encoded, which drops its metadata
+    (GPS, camera). A PDF's first page, rendered the same way. None if it can't be read."""
+    from app.agents import llm
+
+    try:
+        out = llm.pdf_pages(data)[0] if llm.is_pdf(data) else llm.preprocess_image(data)
+    except Exception:  # an unreadable file is still read by the extractor's own fallback
+        return None
+    return (out, "image/jpeg") if len(out) <= MAX_STORED else None
+
+
 @owner.post("/pharmacies/{pid}/captures", response_model=CaptureOut)
 async def create_capture(pid: str, file: UploadFile = File(...),
-                         kind: Literal["invoice", "sales_page"] = Form(...), db: Session = Depends(get_db)):
+                         kind: Literal["invoice", "sales_page"] = Form(...),
+                         idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+                         caller: Caller = Depends(require_owner), db: Session = Depends(get_db)):
+    """Read a bill or a sales-book page (build plan 2.2, I2.3): 413 over 8 MB; the same
+    `Idempotency-Key` with the same photo gets the first answer again; the free plan reads 10
+    a month (403 `scan_limit_reached`, with `resets_on`); the photo is kept in `stored_file`
+    and the AI cost in `ai_usage`."""
     ph = engines.get_pharmacy(db, pid)
     from app.agents import llm
 
-    data: bytes | list[bytes] = await file.read()
-    if llm.is_pdf(data):  # a PDF goes in as one image per page (the first three pages)
+    raw = await file.read(MAX_UPLOAD + 1)
+    if len(raw) > MAX_UPLOAD:
+        raise ApiProblem(413, "invalid", "That file is over 8 MB. Take the photo again, or send a smaller file.")
+    key = idempotency.checked(idempotency_key)
+    image_sha = hashlib.sha256(raw).hexdigest()
+    req_hash = idempotency.request_hash("captures", kind, image_sha)
+    if (again := idempotency.replay(db, pid, key, "captures", req_hash)) is not None:
+        return again
+    owner_row = db.get(m.Owner, caller.owner_id) if caller.owner_id else None
+    limit = usage.scan_limit(ph, sessions.plan_of(db, owner_row) if owner_row else "free")
+    if limit is not None and usage.scans_this_month(db, pid) >= limit:
+        raise ApiProblem(403, "scan_limit_reached", f"You've used this month's {limit} scans.",
+                         resets_on=usage.resets_on())
+
+    data: bytes | list[bytes] = raw
+    if llm.is_pdf(raw):  # a PDF goes in as one image per page (the first three pages)
         try:
-            pages = llm.pdf_pages(data)
+            pages = llm.pdf_pages(raw)
         except llm.BadDocument:
             raise HTTPException(400, "LaMP couldn't open this PDF. If it has a password, remove it and try again.")
         data = pages[0] if len(pages) == 1 else pages
-    extraction = await _extract(data, kind, db, today=as_of(ph))
-    n = (db.scalar(select(func.count()).select_from(m.Capture)) or 0) + 1
-    cap = m.Capture(id=f"cap-{n}", pharmacy_id=pid, kind=kind, status="needs_review",
-                    extraction=extraction, created_at=datetime.now(timezone.utc).replace(tzinfo=None))
+    with llm.meter() as spent:
+        extraction = await _extract(data, kind, db, today=as_of(ph))
+    now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+    photo = _stored_photo(raw)
+    stored = None
+    if photo is not None:
+        stored = m.StoredFile(id=f"file-{uuid.uuid4().hex}", pharmacy_id=pid, kind="bill_photo", mime=photo[1],
+                              size=len(photo[0]), sha256=hashlib.sha256(photo[0]).hexdigest(), content=photo[0],
+                              created_at=now)
+        db.add(stored)
+        db.flush()  # before the capture that points at it: no relationship() orders the two inserts
+    cap = m.Capture(id=f"cap-{uuid.uuid4().hex[:12]}", pharmacy_id=pid, kind=kind, status="needs_review",
+                    extraction=extraction, created_at=now, file_id=stored.id if stored else None,
+                    image_sha256=image_sha, idempotency_key=key, cost_usd=round(spent.usd, 6))
     db.add(cap)
+    db.flush()
+    usage.record_ai(db, pid, "extraction", spent.calls, spent.in_tokens, spent.out_tokens, spent.usd)
     suspicious = extraction.get("suspicious_text") or []
     engines.log("T1", "CAPTURE", "capture_created", db, capture=cap.id, kind=kind,
                 model=extraction.get("model"), mode=extraction.get("mode"))
@@ -252,8 +307,10 @@ async def create_capture(pid: str, file: UploadFile = File(...),
                       f"LaMP ignored {len(suspicious)} line{'s' if len(suspicious) > 1 else ''} in this "
                       f"{'invoice' if kind == 'invoice' else 'sales book page'} that gave it orders. Nothing was done. "
                       "Check the photo before you save it.", f"/capture?id={cap.id}", db)
+    out = _capture_out(cap)
+    idempotency.remember(db, pid, key, "captures", req_hash, 200, jsonable_encoder(out))
     db.commit()
-    return _capture_out(cap)
+    return out
 
 
 def _get_capture(db: Session, pid: str, cid: str) -> m.Capture:

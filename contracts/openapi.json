@@ -552,6 +552,7 @@
     "/api/v1/pharmacies/{pid}/captures": {
       "post": {
         "summary": "Create Capture",
+        "description": "Read a bill or a sales-book page (build plan 2.2, I2.3): 413 over 8 MB; the same\n`Idempotency-Key` with the same photo gets the first answer again; the free plan reads 10\na month (403 `scan_limit_reached`, with `resets_on`); the photo is kept in `stored_file`\nand the AI cost in `ai_usage`.",
         "operationId": "create_capture_api_v1_pharmacies__pid__captures_post",
         "parameters": [
           {
@@ -561,6 +562,22 @@
             "schema": {
               "type": "string",
               "title": "Pid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
