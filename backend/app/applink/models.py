@@ -2,7 +2,7 @@
 
 Built task by task: the subscription mirror and consents arrive with sign-in (A1.2); the
 callbacks add subscription_event (A2.1); families and SMS add family_contact, sms_message
-and sms_inbound (A2.2); charges theirs in A3.1. Times are naive UTC.
+and sms_inbound (A2.2); the BDT 10 charge adds charge and charge_event (A3.1). Times are naive UTC.
 
 A family's address is never stored in the clear: `ref_hash` (an HMAC with PHONE_PEPPER) finds
 it, `ref_enc` (sealed) is read back only to send an SMS, and both live only in family_contact,
@@ -10,7 +10,9 @@ linked to nothing but the card code. SMS rows keep the recipient's hash, never t
 """
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint
+from decimal import Decimal
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.models import Base
@@ -139,4 +141,43 @@ class DemoSms(Base):
     pharmacy_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
     direction: Mapped[str] = mapped_column(String)  # in: the phone texted 21213 · out: LaMP texted it
     text: Mapped[str] = mapped_column(String)
+    at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class Charge(Base):
+    """One CaaS charge on the owner's mobile balance (plan 3.7): the BDT 10 credit record.
+    `external_trx_id` is made and saved before the first call; the amount comes from config.
+    Applink's `requestCorrelator` (the OTP's reference) is kept sealed."""
+
+    __tablename__ = "charge"
+    id: Mapped[str] = mapped_column(String, primary_key=True)          # chg-<hex>
+    pharmacy_id: Mapped[str] = mapped_column(ForeignKey("pharmacy.id"), index=True)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("owner.id"))
+    product: Mapped[str] = mapped_column(String)                       # credit_record
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    external_trx_id: Mapped[str] = mapped_column(String, unique=True)
+    request_correlator_enc: Mapped[str | None] = mapped_column(String, nullable=True)
+    internal_trx_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    # CREATED GEN_SENT OTP_SENT VERIFYING AWAIT_RESULT UNKNOWN PAID FAILED EXPIRED PARTIAL
+    status: Mapped[str] = mapped_column(String)
+    otp_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    paid_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    balance_due: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    last_code: Mapped[str | None] = mapped_column(String, nullable=True)
+    reason: Mapped[str | None] = mapped_column(String, nullable=True)
+    otp_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    alerted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # no notification in 30 min
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    updated_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class ChargeEvent(Base):
+    """One move of a charge's state, with the Applink code that caused it."""
+
+    __tablename__ = "charge_event"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    charge_id: Mapped[str] = mapped_column(ForeignKey("charge.id"), index=True)
+    from_status: Mapped[str | None] = mapped_column(String, nullable=True)
+    to_status: Mapped[str] = mapped_column(String)
+    code: Mapped[str | None] = mapped_column(String, nullable=True)
     at: Mapped[datetime] = mapped_column(DateTime)

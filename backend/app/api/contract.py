@@ -19,7 +19,7 @@ from fastapi import APIRouter, Body, Path
 from fastapi.responses import JSONResponse
 
 from app.schemas.product import (
-    AppConfigOut, ChargeOtpIn, ChargeOut, ConsentsIn, CreditRecordOut, CreditShareOut, DeleteIn,
+    AppConfigOut, ConsentsIn, CreditRecordOut, CreditShareOut, DeleteIn,
     DeleteOut, DemoSignInIn, DeviceOut, ExportOut, ExportStarted, LegalOut,
     OtpChallengeOut, OtpRequestIn, OtpVerifyIn, PlusOtpIn, PlusOut, PlusSubscribeIn, Problem, RefreshIn, ShareIn,
     SignedInOut, SupportReportIn, SupportReportOut, TelemetryIn, TokenPairOut, UsageOut,
@@ -48,9 +48,6 @@ ROUTES: list[tuple[str, str, Any, Any, int, str]] = [
     ("GET", f"{P}/usage", None, UsageOut, 200, "I"),
     # Credit record and LaMP Plus
     ("GET", f"{P}/credit-record", None, CreditRecordOut, 200, "I"),
-    ("POST", f"{P}/credit-record/purchases", None, ChargeOut, 201, "I"),
-    ("POST", f"{P}/credit-record/purchases/{{charge_id}}/otp", ChargeOtpIn, ChargeOut, 200, "I"),
-    ("GET", f"{P}/credit-record/purchases/{{charge_id}}", None, ChargeOut, 200, "I"),
     ("GET", f"{P}/credit-record/pdf", None, None, 200, "I"),
     ("POST", f"{P}/credit-record/shares", ShareIn, CreditShareOut, 201, "I"),
     ("DELETE", f"{P}/credit-record/shares/{{share_id}}", None, None, 204, "I"),

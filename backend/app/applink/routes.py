@@ -9,10 +9,10 @@ Importing sms and family.join registers their jobs and the mirror's family liste
 """
 from fastapi import APIRouter
 
-from app.applink import callbacks, demo, services, sms
+from app.applink import caas, callbacks, demo, services, sms
 from app.applink.family import join
 
-REGISTERED_ON_IMPORT = (sms, join, services)  # their jobs, and the mirror's family listener
+REGISTERED_ON_IMPORT = (sms, join, services, caas)  # their jobs, and the mirror's family listener
 
 api_router = APIRouter(tags=["applink"])
 api_router.include_router(demo.router)
