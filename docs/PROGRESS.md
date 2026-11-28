@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A3.1, the BDT 10 charge; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (safe retries on the money POSTs; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -19,11 +19,12 @@
 
 ## Where to pick up (29 Nov, early morning handover)
 
-- **The state of `main`** (CI green; about 966 server tests on SQLite, and the same suite on Postgres):
+- **The state of `main`** (CI green; about 980 server tests on SQLite, and the same suite on Postgres):
   - **Flow steps 1–11 are done.** Contract, sign-in, one shop per session, core routes, per-shop History, jobs, Postgres CI, Applink callbacks, families by SMS, the plan SMS and the drawn phone, capture changes.
   - **Half done:** step 12 (MP3: the server half is on `main`, the app run by a person isn't done; see below) and step 13 (the credit record: A3.1, the BDT 10 charge, is on `main` in PR #38, I3.2 isn't started).
   - **No open PRs; every branch merged and deleted.** Each task is one branch and one PR, merged once CI is green.
 - **Next for whoever picks up: I3.2,** the rest of flow step 13. Details are in the A3.1 bullet below.
+- **Safe retries on the money POSTs, PR #39** (plan 2.1, not a flow step of its own): customer cards, sales and payments; supplier payments; sales days; suppliers, opening cash, stock and expenses; and capture confirm all take the app's `Idempotency-Key`. A retry with the same key and body records nothing twice and gets the first answer; another body or route with that key gets 422; a refused request isn't remembered. In a new money route, wrap the work: `idempotency.once(db, pid, idempotency_key, route, body, work)`, with `idempotency_key: str | None = idempotency.header()`.
 - **Only a person can do these:** the 10-minute app check for MP3 (Flutter 3.50.1 needed), and everything parked on website dashboards.
 - **Earlier, 28 Nov:** Ishmam's setup was merged (Alembic with `core` and `applink` branches, the `owner` table and shop kinds, contract v1, real Dhaka dates, the job stubs), then flow steps 1–3.
 - **How owners sign in now:**
@@ -86,7 +87,7 @@
   - **Limits:**
     - over 8 MB answers 413;
     - the free plan reads 10 photos a Dhaka month and LaMP Plus 300; past that, 403 `scan_limit_reached` with `resets_on` (the 1st of next month). Demo and team-test shops aren't counted.
-  - **`Idempotency-Key`:** the same key with the same photo and kind within 48 hours gets the first answer, with no second scan or second charge; with a different body, 422. Keys belong to one shop. `idempotency.replay` and `remember` are ready for the money POSTs (payments, sales, expenses) too; none of those use them yet.
+  - **`Idempotency-Key`:** the same key with the same photo and kind within 48 hours gets the first answer, with no second scan or second charge; with a different body, 422. Keys belong to one shop. The money POSTs use it too, since PR #39 (below).
   - **The photo:** kept in `stored_file` (`kind=bill_photo`, at most 2 MB), rotated and shrunk to 1,600 px by `llm.preprocess_image`, which also removes its metadata (GPS, camera). The capture gets `file_id`, `image_sha256`, `idempotency_key` and `cost_usd`. Capture ids are random now (`cap-` + 12 hex), not a count across shops. `image_url` is still null: there is no signed-link route yet.
   - **Trap:** SQLite in the tests doesn't enforce foreign keys, but Postgres does. Without a `relationship()`, SQLAlchemy may insert a child row before its parent, so flush the parent first (as for `stored_file` before `capture`). The Postgres CI job catches this.
   - **AI cost:** `with llm.meter() as spent:` adds up the live calls inside the block, and `usage.record_ai` writes `ai_usage` (shop, Dhaka month, component). Replayed answers cost nothing. Chat (I3.1) can use the same meter. The per-shop USD budgets of plan 6.4 are still to enforce, with I3.1.

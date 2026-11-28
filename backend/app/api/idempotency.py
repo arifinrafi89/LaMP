@@ -6,9 +6,22 @@ Keys belong to one shop: another shop's key is just a new key.
     hit = idempotency.replay(db, pid, key, route, request_hash)   # None, or the stored answer
     ...do the work...
     idempotency.remember(db, pid, key, route, request_hash, 200, answer)
+
+or, for a route whose body is a model: the work runs once, and a retry gets its answer.
+
+    def add_payment(pid, code, body, idempotency_key: str | None = idempotency.header(), db=...):
+        out = idempotency.once(db, pid, idempotency_key, f"customers/{code}/payments", body, lambda: ...)
+        db.commit()
+        return out
 """
 import hashlib
+import json
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from fastapi import Header
+from fastapi.encoders import jsonable_encoder
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -67,3 +80,22 @@ def remember(db: Session, pid: str, key: str | None, route: str, req_hash: str, 
             db.flush()
     except IntegrityError:  # the same retry raced this one and won: its answer stands
         pass
+
+
+def header():
+    """The `Idempotency-Key` header parameter, for a route's signature."""
+    return Header(default=None, alias="Idempotency-Key",
+                  description="A UUID from the app: a retry with it gets the first answer.")
+
+
+def once(db: Session, pid: str, key: str | None, route: str, body: Any, work: Callable[[], Any],
+         status: int = 201) -> Any:
+    """Run `work` once per key: a retry with the same key and body gets the first answer, a
+    different body 422. Without a key, `work` simply runs. The caller commits."""
+    key = checked(key)
+    req_hash = request_hash(route, json.dumps(jsonable_encoder(body), sort_keys=True, default=str))
+    if (again := replay(db, pid, key, route, req_hash)) is not None:
+        return again
+    out = work()
+    remember(db, pid, key, route, req_hash, status, jsonable_encoder(out))
+    return out

@@ -19,6 +19,7 @@ from app.schemas import PatientCardOut
 from app.schemas.product import (CustomerBalance, CustomerCreate, CustomerCreated, CustomerMoneyIn, CustomerPhoneIn,
                                  CustomerPlanIn, CustomerRow, SmsStatusOut)
 
+from . import idempotency
 from .problems import ERRORS
 
 router = APIRouter(responses=ERRORS)
@@ -32,24 +33,36 @@ def list_customers(pid: str, db: Session = Depends(get_db)):
 
 
 @router.post(C, response_model=CustomerCreated, status_code=201)
-def add_customer(pid: str, body: CustomerCreate, db: Session = Depends(get_db)):
+def add_customer(pid: str, body: CustomerCreate, idempotency_key: str | None = idempotency.header(),
+                 db: Session = Depends(get_db)):
     """A new card, `{amount, since}` → its code, label and the text the family sends to join."""
-    d = patients.new_card(db, get_pharmacy(db, pid), body.amount, body.since)
+    def work():
+        d = patients.new_card(db, get_pharmacy(db, pid), body.amount, body.since)
+        return CustomerCreated(code=d.code, label=d.label, join=patients.join_text(d.code))
+
+    out = idempotency.once(db, pid, idempotency_key, "customers", body, work)
     db.commit()
-    return CustomerCreated(code=d.code, label=d.label, join=patients.join_text(d.code))
+    return out
 
 
 @router.post(f"{C}/{{code}}/sales", response_model=CustomerBalance, status_code=201)
-def add_sale(pid: str, code: str, body: CustomerMoneyIn, db: Session = Depends(get_db)):
-    out = patients.record(db, pid, code, "sale", body.amount, body.on, None)
+def add_sale(pid: str, code: str, body: CustomerMoneyIn, idempotency_key: str | None = idempotency.header(),
+             db: Session = Depends(get_db)):
+    out = idempotency.once(db, pid, idempotency_key, f"customers/{code}/sales", body,
+                           lambda: patients.record(db, pid, code, "sale", body.amount, body.on, None))
     db.commit()
     return out
 
 
 @router.post(f"{C}/{{code}}/payments", response_model=CustomerBalance, status_code=201)
-def add_payment(pid: str, code: str, body: CustomerMoneyIn, db: Session = Depends(get_db)):
-    out = patients.record(db, pid, code, "payment", body.amount, body.on, body.method or "cash")
-    services.send_payment_receipt(db, pid, code, body.amount, out.amount, body.on, ref=uuid.uuid4().hex)
+def add_payment(pid: str, code: str, body: CustomerMoneyIn, idempotency_key: str | None = idempotency.header(),
+                db: Session = Depends(get_db)):
+    def work():
+        out = patients.record(db, pid, code, "payment", body.amount, body.on, body.method or "cash")
+        services.send_payment_receipt(db, pid, code, body.amount, out.amount, body.on, ref=uuid.uuid4().hex)
+        return out
+
+    out = idempotency.once(db, pid, idempotency_key, f"customers/{code}/payments", body, work)
     db.commit()
     return out
 

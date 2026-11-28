@@ -328,8 +328,17 @@ def get_capture(pid: str, cid: str, db: Session = Depends(get_db)):
 
 
 @owner.post("/pharmacies/{pid}/captures/{cid}/confirm", response_model=CaptureOut)
-def confirm_capture(pid: str, cid: str, body: CaptureConfirm, db: Session = Depends(get_db)):
-    """Save the owner-corrected draft as an invoice (plus stock) or as sales days."""
+def confirm_capture(pid: str, cid: str, body: CaptureConfirm, idempotency_key: str | None = idempotency.header(),
+                    db: Session = Depends(get_db)):
+    """Save the owner-corrected draft as an invoice (plus stock) or as sales days. A retry with
+    the same Idempotency-Key gets the first answer instead of 409."""
+    out = idempotency.once(db, pid, idempotency_key, f"captures/{cid}/confirm", body,
+                           lambda: _confirm(db, pid, cid, body), status=200)
+    db.commit()
+    return out
+
+
+def _confirm(db: Session, pid: str, cid: str, body: CaptureConfirm) -> dict:
     cap = _get_capture(db, pid, cid)
     if cap.status == "confirmed":
         raise HTTPException(409, "This photo is already saved.")
@@ -349,7 +358,6 @@ def confirm_capture(pid: str, cid: str, body: CaptureConfirm, db: Session = Depe
     first = fc.shortfalls[0] if fc.shortfalls else None
     engines.log("T2", "FORECAST", "forecast_updated", db, first_shortfall_date=first.date if first else None,
                 first_shortfall=first.amount if first else 0)
-    db.commit()
     return _capture_out(cap)
 
 
