@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A2.1, Applink's callbacks and the subscription mirror).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A2.2 part 2a, families join by text).*
 
 **How we work (since 28 Nov)**
 
@@ -52,7 +52,24 @@
   - **The mirror:** the `applink.subscription_notify` job calls `subscriptions.apply_notification`. One `subscription_event` row per notification; an older notification arriving late is kept but not applied; an unknown subscriber gets an unlinked `subscriber` row (plan 3.4 step 5); an unknown status is kept, not applied. `plan_of` reads the mirror, so Plus turns on and off at the next token refresh.
   - **For A2.2 and A3.2:** react to a status change with `@subscriptions.on_change`: `fn(db, subscriber, old, new)`, in the same transaction. The jobs `applink.sms_receive`, `applink.sms_report` and `applink.caas_notify` only log the arrival for now; A2.2 and A3.1 replace their handlers at the bottom of `callbacks.py`. Their sealed bodies stay in the `job` table.
   - **Tests:** `tests/applink/test_applink_callbacks.py` drives the mock's own callbacks (`MockClient.drain()`) through the routes, then runs the jobs.
-- **Next:** flow step 9, **A2.2 part 2, families by SMS**: the facade (`applink/services.py`), `family/join.py` (`LAMP <code>` from `sms/receive` links the card; plan 3.4, 3.5), both join routes behind `FAMILY_JOIN_ROUTES`, delivery reports, and the customer phone and remind routes still in `contract.py`.
+- **A2.2 part 2a, families join by text (flow step 9, first half), PR #33:** `app/applink/sms.py`, `family/join.py`, `services.py` (the facade, started); migration `a004` (`family_contact`, `sms_message`, `sms_inbound`).
+  - **A text to 21213** (the `applink.sms_receive` job, once per `requestId`; plan 3.5):
+    - `LAMP <code>` from a new phone: PENDING, a consent row (channel `sms`), and `/subscription/send` on the core app; from the phone already on the card: the balance; while another phone has the card: refused, with the "taken" reply, and the owner's History says so;
+    - a wrong code is answered twice a day, then not at all;
+    - `LAMP` alone: the balance per card, up to 3, once a day; `LAMP STOP`: every card of that phone STOPPED, the consent withdrawn, `action "0"`; anything else: the help text, once a day.
+  - **Banglalink's answer** (`family_side`, a `subscriptions.on_change` listener): REGISTERED turns PENDING cards ON and queues `family.card_sms` (08:00 Dhaka if it's between 21:00 and 08:00); UNREGISTERED stops them. A phone that subscribed before texting gets one help SMS, and its code then links without a second subscribe. PENDING over 48 hours shows NONE, and the card is free again.
+  - **Delivery reports** (`applink.sms_report`): normalised to DELIVERED / UNDELIVERABLE; three UNDELIVERABLE in a row turn the card FAILED (History: `family_sms_failed`).
+  - **Privacy:** a family's address is kept only in `family_contact`, sealed (`ref_enc`, purpose `family.address`) with a keyed hash (`ref_hash`) to find it; SMS rows hold the hash, never the address or the text. Replies to families are in Bangla.
+  - **Mock mode:** `callbacks.deliver_mock(db, client)` puts the mock's REGISTERED notifications and delivery reports through the callback path, so a demo shop's family flow runs end to end without Applink.
+  - **Customers:** `GET /customers` now shows each card's real `sms_status` (`services.family_sms_statuses`).
+  - **Known gaps:** `subscriber.subscriber_ref` (A1.2) is stored as Applink gives it. That's a masked id today, but a plain number if masking is ever turned off, so seal it before that happens (Phase 2). Tenancy item 6, "a text with B's code links only B's card", has no test of its own yet; join looks the card up by code alone. Add it with I3.4.
+- **Next:** flow step 9, **A2.2 part 2b**: the rest of the facade in `services.py`:
+  - `POST /customers/{code}/phone`, the counter route: 403 `join_by_text` while masking is on, otherwise the encrypted number, a consent (channel `counter`) and `/subscription/send`;
+  - `DELETE /customers/{code}/phone`, stopping from the app (`join.stop`);
+  - `POST /customers/{code}/remind`, at most once a day, using the `reminder` template;
+  - the receipt SMS after `POST /customers/{code}/payments`.
+
+  Delete their lines in `contract.py`.
 - **Traps hit today:**
   - The clone path "Applink Hackathon" has a space. `alembic.ini` now lists migration folders one per line; keep it that way.
   - FastAPI here wraps included routers lazily (`_IncludedRouter`). To list every route, walk them the way `tests/tenancy/test_tenancy_routes.py` does.
@@ -164,7 +181,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **I2.2** New routes: `/me`, setup, suppliers, opening, stock, expenses, `/today`, payments, sales days, customers · **[I]** · on `main` (PRs #26, #27, #28)
 - [ ] **I2.3** Capture changes (`stored_file`, idempotency, free-plan count, `ai_usage`) · **[I]**
 - [x] **A2.1** The four Applink callbacks and the subscription mirror · **[A]** · on `main` (PR #32)
-- [ ] **A2.2** Families by SMS: `family/commands.py`, `join.py`, both join routes, templates, delivery reports · **[A]** · part 1 (reading texts, SMS templates in English and Bangla) on `main` (PR #13); joining and delivery reports need the migrations
+- [ ] **A2.2** Families by SMS: `family/commands.py`, `join.py`, both join routes, templates, delivery reports · **[A]** · part 1 (reading texts, SMS templates in English and Bangla) on `main` (PR #13); part 2a (joining by text, replies, STOP, the card SMS, delivery reports) on `main` (PR #33); part 2b (counter route, remind, receipts) open
 - [ ] **A2.3** The plan SMS; `/demo/sms` and the drawn phone's thread · **[A]**
 - [ ] **A2.4** Sandbox items 1–7 as soon as the apps are approved · **[A]**
 - [x] **Y2.1** Setup flow · **[Y]** · on `main` (PR #3)
