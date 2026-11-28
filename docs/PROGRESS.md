@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (MP3, the server half).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A3.1, the BDT 10 charge; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -17,11 +17,15 @@
 - **Hand over before you stop.** When a limit is near, commit what you have to the task's branch, push it, and open the PR as a draft if it isn't finished. Never merge anything red. Then rewrite "Where to pick up" (in that PR) for the next person: the branch, the PR, what's done and what's next.
 - **Rules that stay:** no AI attribution in commits; never commit `.env` or keys (gitleaks checks every push); tests never call Applink or OpenAI (`APPLINK_MODE=mock`, `LLM_MODE=replay`); no customer names or medicines anywhere, amounts only.
 
-## Where to pick up (28 Nov, evening handover)
+## Where to pick up (29 Nov, early morning handover)
 
-- **Done today, all on `main`, CI green (716 server tests pass):**
-  - Ishmam's setup merged: Alembic (`core` and `applink` branches), the `owner` table and shop kinds, contract v1, real Dhaka dates, the engine stubs for jobs.
-  - Flow steps 1–3 below: the contract for the 27 Nov plan; owner sign-in (A1.2); one shop per session with the tenancy harness (I2.1).
+- **The state of `main`** (CI green; about 966 server tests on SQLite, and the same suite on Postgres):
+  - **Flow steps 1–11 are done.** Contract, sign-in, one shop per session, core routes, per-shop History, jobs, Postgres CI, Applink callbacks, families by SMS, the plan SMS and the drawn phone, capture changes.
+  - **Half done:** step 12 (MP3: the server half is on `main`, the app run by a person isn't done; see below) and step 13 (the credit record: A3.1, the BDT 10 charge, is on `main` in PR #38, I3.2 isn't started).
+  - **No open PRs; every branch merged and deleted.** Each task is one branch and one PR, merged once CI is green.
+- **Next for whoever picks up: I3.2,** the rest of flow step 13. Details are in the A3.1 bullet below.
+- **Only a person can do these:** the 10-minute app check for MP3 (Flutter 3.50.1 needed), and everything parked on website dashboards.
+- **Earlier, 28 Nov:** Ishmam's setup was merged (Alembic with `core` and `applink` branches, the `owner` table and shop kinds, contract v1, real Dhaka dates, the job stubs), then flow steps 1–3.
 - **How owners sign in now:**
   - `POST /auth/otp/request` and `/auth/otp/verify` on the Applink mock (the code is `123456`), then a 15-minute bearer token and a rotating refresh token;
   - every `/pharmacies/{pid}/*` route takes its shop from the token (`api/deps.py`), and another shop's id answers 404;
@@ -94,12 +98,27 @@
 
   It runs on SQLite and Postgres in CI. `mobile/` hasn't changed since its last green CI run (`mobile.yml`, PR #27). The app needs Flutter 3.50.1: a laptop with an older SDK can't resolve its packages, so upgrade Flutter before running it.
   - **Still to do by a person (10 minutes):** run the app against a local server (`cd backend && uvicorn app.main:app`, then `flutter run --dart-define=LAMP_API_URL=http://<laptop IP>:8000`) and walk the same path on a phone. Step 12 gets its tick after that.
-- **Next:** flow step 13, **A3.1 + I3.2, the credit record** (BDT 10 through CaaS; build plan 3.7, 2.2):
-  - the charge state machine (`charge`, `charge_event`; `/caas/direct/debit` gives P1003, then the OTP on the owner's phone, then `caas/notify` settles it), replacing the `applink.caas_notify` handler at the bottom of `callbacks.py`;
-  - the credit-record routes still in `contract.py` (preview, purchases, OTP, PDF, shares, `/r/{token}`);
-  - `on_paid` builds the PDF into `stored_file` (`kind=credit_pdf`).
+- **A3.1, the BDT 10 charge (flow step 13, first half), PR #38:** `app/applink/caas.py`, migration `a006` (`charge`, `charge_event`), and `api/credit_record.py`:
+  - `POST /credit-record/purchases`, with an `Idempotency-Key`, answers 201 `ChargeOut`;
+  - `POST /purchases/{charge_id}/otp` takes `{otp}`;
+  - `GET /purchases/{charge_id}` is what the app polls.
+  - **The state machine of plan 3.7:**
+    - the `externalTrxId` is saved and committed before the debit, and the amount comes from `PRICE_CREDIT_RECORD`;
+    - P1003 or S1000 moves to OTP_SENT, with the `requestCorrelator` sealed;
+    - E1326, E1308 or E1317 mean FAILED, and no answer means UNKNOWN (never a second debit);
+    - 3 wrong codes or 10 minutes mean EXPIRED;
+    - only the charging notification (the `applink.caas_notify` job) decides PAID, PARTIAL or FAILED, and a later failure never undoes PAID. With no notification in 30 minutes, the team gets one alert (`charge_unsettled` in History, plus an error log).
+    - A new purchase starts only after FAILED or EXPIRED; a purchase under way is answered again; once PAID, 409.
+  - **The app's six states:** AWAIT_RESULT shows as VERIFYING; CREATED, GEN_SENT and PARTIAL show as UNKNOWN.
+  - **Who pays:** the owner's own core-app subscriber id (`owner.subscriber_ref`, from sign-in); the demo shop pays from the mock's `caas.DEMO_PAYER`. A real shop whose owner has no id gets 409 `charge_failed`.
+  - **`caas.on_paid(db, charge)`** only logs `credit_record_paid` and tells the owner, for now. **I3.2 starts there:**
+    - build the PDF with `fpdf2` into `stored_file` (`kind=credit_pdf`) from the passport engine;
+    - `GET /credit-record` (the preview, `purchased` from `services.credit_record_paid`);
+    - `GET /credit-record/pdf` and `POST`/`DELETE /credit-record/shares`, only after PAID: one active share, 7 days, revocable;
+    - the lender's page at `/r/{token}`, outside `/api/v1`;
+    - add `/r/` to the tenancy classes in `tests/tenancy/test_tenancy_routes.py`.
 
-  Mock scenarios: …03 E1326 on debit, …04 notification says failed, …05 debit times out then paid.
+    Their stubs are still in `contract.py`.
 - **Traps hit today:**
   - The clone path "Applink Hackathon" has a space. `alembic.ini` now lists migration folders one per line; keep it that way.
   - FastAPI here wraps included routers lazily (`_IncludedRouter`). To list every route, walk them the way `tests/tenancy/test_tenancy_routes.py` does.
@@ -136,7 +155,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 10. [x] **A2.3 The plan SMS; `/demo/sms`**, the drawn phone's thread, `/demo/reset`. · on `main` (PR #35)
 11. [x] **I2.3 Capture changes:** `stored_file`, idempotency, the free plan's 10 scans, `ai_usage`. · on `main` (PR #36)
 12. [ ] **MP3 locally:** sign in (mock OTP), set up a shop, scan a demo bill, and Today shows the figures, with the app against a local server. · server half on `main` (PR #37, an API walk-through test); the app run by a person is still to do
-13. [ ] **A3.1 + I3.2 Credit record:** the CaaS state machine and charging notification; preview, PDF, shares, `/r/{token}`, `on_paid`.
+13. [ ] **A3.1 + I3.2 Credit record:** the CaaS state machine and charging notification; preview, PDF, shares, `/r/{token}`, `on_paid`. · A3.1 on `main` (PR #38); I3.2 (preview, PDF, shares, `/r/{token}`) still to do
 14. [ ] **A3.2 + I3.1 LaMP Plus and Ask:** consent, the OTP on the Plus app, cancel, entitlements; chat with `pid` from the session, the Plus gate, per-shop budget.
 15. [ ] **I3.3 Approvals;** `/dev`, `/lenders` and `/consents` not mounted in production.
 16. [ ] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed.
@@ -156,11 +175,11 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
 | Stage 2: core flows in mock mode | 11 | 11 | 13 |
-| Stage 3: money, Plus, AI, families | 4 | 4 | 16 |
+| Stage 3: money, Plus, AI, families | 5 | 5 | 16 |
 | Stage 4: test, fix, record | 1 | 1 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **45** | **38** | **91** |
+| **All** | **46** | **39** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -228,7 +247,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [ ] **I3.3** Approvals; `/dev`, `/lenders`, `/consents` unmounted in production · **[I]**
 - [ ] **I3.4** Tenancy tests for every route · **[I]**
 - [ ] **I3.5** Proposal P1, P2, P5 drafts · **[I]**
-- [ ] **A3.1** CaaS state machine and charging notification · **[A]**
+- [x] **A3.1** CaaS state machine and charging notification · **[A]** · on `main` (PR #38)
 - [ ] **A3.2** LaMP Plus: consent, OTP on the Plus app, cancel, entitlements · **[A]**
 - [ ] **A3.3** Jobs: 8 AM brief, reminders, reconcile, stuck charges, demo reseed · **[A]**
 - [ ] **A3.4** Sandbox checklist run 1 · **[A]**

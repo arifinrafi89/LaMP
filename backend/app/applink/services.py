@@ -17,7 +17,12 @@ ours, no Applink rule leaks out. Built so far:
     send_plan_sms(db, card)                       queued when the owner or the family sets the
                                                   parts (patients.set_plan), if the family is ON
 
-The credit record (A3.1) and LaMP Plus (A3.2) come next.
+    start_credit_record_charge(db, pid, owner_id) -> ChargeOut dict   the BDT 10 debit (caas.py)
+    submit_charge_otp(db, pid, charge_id, otp)    -> ChargeOut dict
+    get_charge(db, pid, charge_id)                -> ChargeOut dict
+    credit_record_paid(db, pid)                   -> bool
+
+The credit record's preview, PDF and shares (I3.2) and LaMP Plus (A3.2) come next.
 """
 from datetime import date
 
@@ -25,7 +30,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.problems import ApiProblem
-from app.applink import callbacks, codes, sms, tel
+from app.applink import caas, callbacks, codes, sms, tel
 from app.applink.client.factory import client_for
 from app.applink.config import get_settings
 from app.applink.family import join
@@ -226,3 +231,21 @@ def plan_sms(db: Session, payload: dict) -> None:
     sms.send(db, app="core", to=join.address_of(c), kind="plan", lang=c.language, shop=shop, contact=c,
              pharmacy=shop.name, parts=payload["parts"], part_amount=payload["part_amount"],
              first_on=date.fromisoformat(payload["first_on"]))
+
+
+# --- The credit record's BDT 10 (plan 3.7; A3.1) -----------------------------------------------------
+
+def start_credit_record_charge(db: Session, pid: str, owner_id: str) -> dict:
+    return caas.view(caas.start(db, pid, owner_id))
+
+
+def submit_charge_otp(db: Session, pid: str, charge_id: str, otp: str) -> dict:
+    return caas.view(caas.submit_otp(db, pid, charge_id, otp))
+
+
+def get_charge(db: Session, pid: str, charge_id: str) -> dict:
+    return caas.view(caas.get(db, pid, charge_id))
+
+
+def credit_record_paid(db: Session, pid: str) -> bool:
+    return caas.is_paid(caas.latest(db, pid))

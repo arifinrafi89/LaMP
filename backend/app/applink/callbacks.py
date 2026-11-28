@@ -21,8 +21,8 @@ contract, so they stay out of the OpenAPI schema.
    and queued once. The work happens in the job, never in the request.
 
 The subscription job updates the mirror (subscriptions.py); incoming texts go to
-family/join.py and delivery reports to sms.py (A2.2). Charge notifications are handled from
-A3.1: until then their job only notes the arrival (the sealed body stays in the job row).
+family/join.py, delivery reports to sms.py (A2.2), and charging notifications to caas.py
+(A3.1).
 
 In mock mode nothing calls these addresses, so `deliver_mock` puts the mock's own callbacks
 through `queue`, the same path a real one takes after its checks.
@@ -204,10 +204,5 @@ def subscription_notify(db: Session, payload: dict) -> None:
     subscriptions.apply_notification(db, payload["app"], opened(payload), payload["key"])
 
 
-@job("applink.caas_notify")
-def caas_notify(db: Session, payload: dict) -> None:
-    """A3.1 replaces this with the charge state machine."""
-    log.info("callback caas/notify on %s arrived; handled from A3.1", payload.get("app"))
-
-
-# applink.sms_receive is handled in family/join.py, applink.sms_report in sms.py.
+# applink.sms_receive is handled in family/join.py, applink.sms_report in sms.py and
+# applink.caas_notify in caas.py.
