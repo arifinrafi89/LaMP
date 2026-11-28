@@ -1,11 +1,12 @@
 """Applink tables (build plan 4.3; migration branch `applink`).
 
 Built task by task: the subscription mirror and consents arrive with sign-in (A1.2); the
-callbacks, families, SMS and charges add theirs in A2.1, A2.2 and A3.1. Times are naive UTC.
+callbacks add subscription_event (A2.1); families, SMS and charges add theirs in A2.2 and
+A3.1. Times are naive UTC.
 """
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.models import Base
@@ -28,6 +29,24 @@ class Subscriber(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime)
     last_notified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class SubscriptionEvent(Base):
+    """One subscription notification as Applink sent it (plan 2.3, 4.3), less its password.
+    `dedupe_key` (app, subscriber, status, time stamp) drops a repeat; `applink_ts` keeps a
+    late, older notification from overwriting a newer status."""
+
+    __tablename__ = "subscription_event"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    app: Mapped[str] = mapped_column(String)
+    subscriber_ref: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String)          # as normalised; the raw text if unknown
+    frequency: Mapped[str | None] = mapped_column(String, nullable=True)
+    applink_ts: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # Applink's stamp
+    received_at: Mapped[datetime] = mapped_column(DateTime)
+    applied: Mapped[bool] = mapped_column(Boolean, default=False)  # it set the mirror's status
+    dedupe_key: Mapped[str] = mapped_column(String, unique=True)
+    __table_args__ = (Index("ix_subscription_event_ref", "app", "subscriber_ref"),)
 
 
 class ApplinkConsent(Base):
