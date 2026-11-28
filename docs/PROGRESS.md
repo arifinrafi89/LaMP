@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A2.2 part 2a, families join by text).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (A2.2 done: families by SMS).*
 
 **How we work (since 28 Nov)**
 
@@ -26,7 +26,7 @@
   - `POST /auth/otp/request` and `/auth/otp/verify` on the Applink mock (the code is `123456`), then a 15-minute bearer token and a rotating refresh token;
   - every `/pharmacies/{pid}/*` route takes its shop from the token (`api/deps.py`), and another shop's id answers 404;
   - LaMP.ai's PIN unlock (`/pharmacies/{pid}/session`, `owner_session`) is gone; the PIN is only asked at loan approval, until I3.3 retires loan applications.
-- **I2.2 Core routes (flow step 4) is on `main`** (PRs #26, #27, #28). Still contract stubs: the customer phone and remind routes (A2.2 part 2, flow step 9), `/usage`, and `/me` export and delete (flow step 17).
+- **I2.2 Core routes (flow step 4) is on `main`** (PRs #26, #27, #28). Still contract stubs: `/usage`, and `/me` export and delete (flow step 17).
 - **Per-shop History (flow step 5), PR #29 (`ayon/per-shop-history`):**
   - History moved under the shop, as build plan 2.2 writes it: `GET /pharmacies/{pid}/logs`, `/logs/export`, `/logs/verify`, `/logs/stream`. The global `/logs*` routes are gone.
   - Every event gets its shop in `audit_log.pharmacy_id`, and each shop has its own hash chain from GENESIS. Events with no shop (system errors) form their own chain and show in no shop's History.
@@ -63,13 +63,17 @@
   - **Mock mode:** `callbacks.deliver_mock(db, client)` puts the mock's REGISTERED notifications and delivery reports through the callback path, so a demo shop's family flow runs end to end without Applink.
   - **Customers:** `GET /customers` now shows each card's real `sms_status` (`services.family_sms_statuses`).
   - **Known gaps:** `subscriber.subscriber_ref` (A1.2) is stored as Applink gives it. That's a masked id today, but a plain number if masking is ever turned off, so seal it before that happens (Phase 2). Tenancy item 6, "a text with B's code links only B's card", has no test of its own yet; join looks the card up by code alone. Add it with I3.4.
-- **Next:** flow step 9, **A2.2 part 2b**: the rest of the facade in `services.py`:
-  - `POST /customers/{code}/phone`, the counter route: 403 `join_by_text` while masking is on, otherwise the encrypted number, a consent (channel `counter`) and `/subscription/send`;
-  - `DELETE /customers/{code}/phone`, stopping from the app (`join.stop`);
-  - `POST /customers/{code}/remind`, at most once a day, using the `reminder` template;
-  - the receipt SMS after `POST /customers/{code}/payments`.
+- **A2.2 part 2b, the owner's side (flow step 9, second half), PR #34:** the rest of the family facade in `services.py`, and three routes in `api/customers.py`.
+  - `POST /customers/{code}/phone`, the counter route: 403 `join_by_text` while masking is on (today). Once `APPLINK_MASKING=false` and `FAMILY_JOIN_ROUTES=text,counter`, it checks the number (Banglalink only) and the consent's `wording_version`, seals the number (`phone_enc`, purpose `family.phone`), records a consent (channel `counter`), then subscribes, answering 202 PENDING. One phone per card (409 for a second one), and at most 5 cards per phone.
+  - `DELETE /customers/{code}/phone`: STOPPED. It unsubscribes the phone only if it follows no other card.
+  - `POST /customers/{code}/remind`: the next plan part, at most once a day (429 `rate_limited` after that), at 08:00 if it's night. 409 if the family isn't ON or the card has no plan. The `family.reminder` job sends it.
+  - A payment at the counter queues the receipt SMS (`family.receipt`) when the family is ON.
+- **Next:** flow step 10, **A2.3**:
+  - the plan SMS when the owner (`PUT /customers/{code}/plan`) or the family (the web card's `PUT /cards/{code}/plan`) sets the parts: add `send_plan_sms` to `services.py` with the `plan` template;
+  - `POST /demo/sms` and `GET /demo/sms/thread`, the drawn phone in the demo shop (plan 5.7): put the text through `family/join.handle_text` with a demo address, and show the mock's sent SMS for that address;
+  - `POST /demo/reset`.
 
-  Delete their lines in `contract.py`.
+  Their stubs are in `contract.py`; the app (Y4.1) already calls them.
 - **Traps hit today:**
   - The clone path "Applink Hackathon" has a space. `alembic.ini` now lists migration folders one per line; keep it that way.
   - FastAPI here wraps included routers lazily (`_IncludedRouter`). To list every route, walk them the way `tests/tenancy/test_tenancy_routes.py` does.
@@ -102,7 +106,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 6. [x] **A1.3 Jobs:** table, runner inside the web service, scheduler (Asia/Dhaka), tick endpoint; `/ready`. · on `main` (PR #30)
 7. [x] **A1.4 part 2, CI:** server tests on Postgres, and the migration check (up, down one, up). · on `main` (PR #31)
 8. [x] **A2.1 Callbacks:** the four Applink callbacks (answer first, dedupe, secret, IP list, redaction) and the subscription mirror. · on `main` (PR #32)
-9. [ ] **A2.2 part 2, families by SMS:** the facade (`applink/services.py`), `join.py`, both join routes, delivery reports.
+9. [x] **A2.2 part 2, families by SMS:** the facade (`applink/services.py`), `join.py`, both join routes, delivery reports. · on `main` (PRs #33, #34)
 10. [ ] **A2.3 The plan SMS; `/demo/sms`**, the drawn phone's thread, `/demo/reset`.
 11. [ ] **I2.3 Capture changes:** `stored_file`, idempotency, the free plan's 10 scans, `ai_usage`.
 12. [ ] **MP3 locally:** sign in (mock OTP), set up a shop, scan a demo bill, and Today shows the figures, with the app against a local server.
@@ -125,12 +129,12 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 |---|---|---|---|
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
-| Stage 2: core flows in mock mode | 8 | 8 | 13 |
+| Stage 2: core flows in mock mode | 9 | 9 | 13 |
 | Stage 3: money, Plus, AI, families | 4 | 4 | 16 |
 | Stage 4: test, fix, record | 1 | 1 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **42** | **35** | **91** |
+| **All** | **43** | **36** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -181,7 +185,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **I2.2** New routes: `/me`, setup, suppliers, opening, stock, expenses, `/today`, payments, sales days, customers · **[I]** · on `main` (PRs #26, #27, #28)
 - [ ] **I2.3** Capture changes (`stored_file`, idempotency, free-plan count, `ai_usage`) · **[I]**
 - [x] **A2.1** The four Applink callbacks and the subscription mirror · **[A]** · on `main` (PR #32)
-- [ ] **A2.2** Families by SMS: `family/commands.py`, `join.py`, both join routes, templates, delivery reports · **[A]** · part 1 (reading texts, SMS templates in English and Bangla) on `main` (PR #13); part 2a (joining by text, replies, STOP, the card SMS, delivery reports) on `main` (PR #33); part 2b (counter route, remind, receipts) open
+- [x] **A2.2** Families by SMS: `family/commands.py`, `join.py`, both join routes, templates, delivery reports · **[A]** · on `main` (PRs #13, #33, #34)
 - [ ] **A2.3** The plan SMS; `/demo/sms` and the drawn phone's thread · **[A]**
 - [ ] **A2.4** Sandbox items 1–7 as soon as the apps are approved · **[A]**
 - [x] **Y2.1** Setup flow · **[Y]** · on `main` (PR #3)

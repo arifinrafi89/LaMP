@@ -19,10 +19,10 @@ from fastapi import APIRouter, Body, Path
 from fastapi.responses import JSONResponse
 
 from app.schemas.product import (
-    AppConfigOut, ChargeOtpIn, ChargeOut, ConsentsIn, CreditRecordOut, CreditShareOut, CustomerPhoneIn, DeleteIn,
+    AppConfigOut, ChargeOtpIn, ChargeOut, ConsentsIn, CreditRecordOut, CreditShareOut, DeleteIn,
     DeleteOut, DemoSignInIn, DemoSmsIn, DemoSmsOut, DemoThreadOut, DeviceOut, ExportOut, ExportStarted, LegalOut,
     OtpChallengeOut, OtpRequestIn, OtpVerifyIn, PlusOtpIn, PlusOut, PlusSubscribeIn, Problem, RefreshIn, ShareIn,
-    SignedInOut, SmsStatusOut, SupportReportIn, SupportReportOut, TelemetryIn, TokenPairOut, UsageOut,
+    SignedInOut, SupportReportIn, SupportReportOut, TelemetryIn, TokenPairOut, UsageOut,
 )
 
 P = "/pharmacies/{pid}"
@@ -46,10 +46,6 @@ ROUTES: list[tuple[str, str, Any, Any, int, str]] = [
     ("POST", "/me/delete", DeleteIn, DeleteOut, 202, "I"),
     # Daily screens
     ("GET", f"{P}/usage", None, UsageOut, 200, "I"),
-    # Customers
-    ("POST", f"{P}/customers/{{code}}/phone", CustomerPhoneIn, SmsStatusOut, 202, "I"),
-    ("DELETE", f"{P}/customers/{{code}}/phone", None, SmsStatusOut, 200, "I"),
-    ("POST", f"{P}/customers/{{code}}/remind", None, SmsStatusOut, 202, "I"),
     # Credit record and LaMP Plus
     ("GET", f"{P}/credit-record", None, CreditRecordOut, 200, "I"),
     ("POST", f"{P}/credit-record/purchases", None, ChargeOut, 201, "I"),
