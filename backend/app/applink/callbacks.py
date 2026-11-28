@@ -20,9 +20,12 @@ contract, so they stay out of the OpenAPI schema.
    gets `{"statusCode":"S1000","statusDetail":"Success"}`. A repeat is answered the same way
    and queued once. The work happens in the job, never in the request.
 
-The subscription job updates the mirror (subscriptions.py). Incoming texts and delivery
-reports are handled from A2.2, and charge notifications from A3.1: until then their jobs
-only note the arrival (the sealed body stays in the job row, so nothing is lost).
+The subscription job updates the mirror (subscriptions.py); incoming texts go to
+family/join.py and delivery reports to sms.py (A2.2). Charge notifications are handled from
+A3.1: until then their job only notes the arrival (the sealed body stays in the job row).
+
+In mock mode nothing calls these addresses, so `deliver_mock` puts the mock's own callbacks
+through `queue`, the same path a real one takes after its checks.
 Logs carry masked addresses only, never a password, a full number or a family's text.
 """
 import hashlib
@@ -39,6 +42,7 @@ from sqlalchemy.orm import Session
 
 from app.api.problems import ApiProblem
 from app.applink import subscriptions, tel
+from app.applink.client.mock import MockClient
 from app.applink.config import ApplinkSettings, get_settings
 from app.auth import crypto
 from app.auth.config import get_settings as auth_settings
@@ -129,12 +133,30 @@ def dedupe_key(app: str, kind: Kind, body: dict) -> str:
     return f"applink:{app}:{kind.path}:{digest}"
 
 
-def _store(db: Session, app: str, kind: Kind, body: dict) -> bool:
+def queue(db: Session, app: str, kind: Kind, body: dict) -> bool:
+    """Queue a checked callback body (no password) as its job; False if it was a repeat."""
     key = dedupe_key(app, kind, body)
     payload = {"app": app, "key": key, "body": crypto.seal(json.dumps(body, sort_keys=True), purpose=SEALED)}
     _, new = enqueue_new(db, kind.job, payload, dedupe_key=key)
+    return new
+
+
+def _store(db: Session, app: str, kind: Kind, body: dict) -> bool:
+    new = queue(db, app, kind, body)
     db.commit()
     return new
+
+
+def deliver_mock(db: Session, client) -> int:
+    """Queue what the mock would have posted back (mock mode and demo shops). The caller
+    commits. Returns how many were queued."""
+    if not isinstance(client, MockClient):
+        return 0
+    n = 0
+    for app, path, body in client.drain():
+        body = {k: v for k, v in body.items() if k != "password"}
+        n += queue(db, app, next(k for k in KINDS if k.path == path), body)
+    return n
 
 
 def opened(payload: dict) -> dict:
@@ -182,13 +204,10 @@ def subscription_notify(db: Session, payload: dict) -> None:
     subscriptions.apply_notification(db, payload["app"], opened(payload), payload["key"])
 
 
-def _noted(kind: str):
-    def note(db: Session, payload: dict) -> None:
-        log.info("callback %s on %s arrived; handled from %s", kind, payload.get("app"),
-                 "A3.1" if kind == "caas/notify" else "A2.2")
-    return note
+@job("applink.caas_notify")
+def caas_notify(db: Session, payload: dict) -> None:
+    """A3.1 replaces this with the charge state machine."""
+    log.info("callback caas/notify on %s arrived; handled from A3.1", payload.get("app"))
 
 
-job("applink.sms_receive")(_noted("sms/receive"))      # A2.2: family/join.py
-job("applink.sms_report")(_noted("sms/report"))        # A2.2: delivery reports
-job("applink.caas_notify")(_noted("caas/notify"))      # A3.1: the charge state machine
+# applink.sms_receive is handled in family/join.py, applink.sms_report in sms.py.

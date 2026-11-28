@@ -188,14 +188,18 @@ def trusted(db: Session, d: m.PatientDue, today: date) -> bool:
 
 
 def rows_for_owner(db: Session, pid: str) -> list[CustomerRow]:
-    """Every customer card of the shop, oldest debt first, with its join text. sms_status is
-    NONE until families join by text (A2.2 part 2 adds family_contact)."""
+    """Every customer card of the shop, oldest debt first, with its join text and the
+    family's SMS status (from the Applink facade)."""
+    from app.applink import services  # the facade imports this engine for its SMS texts
+
     today = as_of(get_pharmacy(db, pid))
-    rows = db.scalars(select(m.PatientDue).where(m.PatientDue.pharmacy_id == pid)
-                      .order_by(m.PatientDue.since, m.PatientDue.label))
+    rows = list(db.scalars(select(m.PatientDue).where(m.PatientDue.pharmacy_id == pid)
+                           .order_by(m.PatientDue.since, m.PatientDue.label)))
+    sms = services.family_sms_statuses(db, pid, [d.code for d in rows])
     return [CustomerRow(code=d.code, label=d.label, amount=r2(d.amount), since=d.since,
                         days_outstanding=(today - d.since).days, status="planned" if d.plan_parts else "no_plan",
-                        plan=_plan(d), sms_status="NONE", join=join_text(d.code), trusted=trusted(db, d, today))
+                        plan=_plan(d), sms_status=sms.get(d.code, "NONE"), join=join_text(d.code),
+                        trusted=trusted(db, d, today))
             for d in rows]
 
 
@@ -215,6 +219,12 @@ def find_by_code(db: Session, code: str) -> tuple[str, str] | None:
     reply with a wrong code just gets the 'no such code' text."""
     d = db.scalar(select(m.PatientDue).where(m.PatientDue.code == normalize_code(code)))
     return (d.pharmacy_id, d.label) if d else None
+
+
+def next_part(d: m.PatientDue, today: date) -> PlanPart | None:
+    """The card's next plan part on or after `today`, for the balance SMS; None without a plan."""
+    plan = _plan(d) if d.amount > 0 else None
+    return next((p for p in plan.schedule if p.due_on >= today), None) if plan else None
 
 
 def parts_due(db: Session, due_on: date) -> list[DuePart]:
