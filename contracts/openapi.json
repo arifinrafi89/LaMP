@@ -666,7 +666,7 @@
     "/api/v1/pharmacies/{pid}/captures/{cid}/confirm": {
       "post": {
         "summary": "Confirm Capture",
-        "description": "Save the owner-corrected draft as an invoice (plus stock) or as sales days.",
+        "description": "Save the owner-corrected draft as an invoice (plus stock) or as sales days. A retry with\nthe same Idempotency-Key gets the first answer instead of 409.",
         "operationId": "confirm_capture_api_v1_pharmacies__pid__captures__cid__confirm_post",
         "parameters": [
           {
@@ -686,6 +686,24 @@
               "type": "string",
               "title": "Cid"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {
@@ -2268,6 +2286,24 @@
               "type": "string",
               "title": "Pid"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {
@@ -2566,6 +2602,24 @@
               "type": "string",
               "title": "Pid"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {
@@ -2666,6 +2720,24 @@
               "type": "string",
               "title": "Pid"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {
@@ -2770,6 +2842,24 @@
               "type": "string",
               "title": "Pid"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {
@@ -2963,6 +3053,24 @@
               "type": "string",
               "title": "Pid"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {
@@ -3062,6 +3170,24 @@
               "type": "string",
               "title": "Pid"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {
@@ -3254,6 +3380,24 @@
               "type": "string",
               "title": "Pid"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {
@@ -3362,6 +3506,24 @@
               "type": "string",
               "title": "Code"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {
@@ -3470,6 +3632,24 @@
               "type": "string",
               "title": "Code"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A UUID from the app: a retry with it gets the first answer.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A UUID from the app: a retry with it gets the first answer."
           }
         ],
         "requestBody": {

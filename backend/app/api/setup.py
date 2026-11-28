@@ -19,6 +19,7 @@ from app.engines.common import r2
 from app.engines.logbus import log
 from app.schemas.product import ExpenseIn, OpeningIn, Saved, StockBatchIn, SupplierIn, SupplierOut
 
+from . import idempotency
 from .deps import not_found
 
 router = APIRouter(responses=ERRORS)
@@ -54,14 +55,19 @@ def list_suppliers(pid: str, db: Session = Depends(get_db)):
 
 
 @router.post(f"{P}/suppliers", response_model=SupplierOut, status_code=201)
-def add_supplier(pid: str, body: SupplierIn, db: Session = Depends(get_db)):
-    sup = m.Supplier(pharmacy_id=pid, name=_name(body), verified=False, phone=body.phone,
-                     payment_days=body.payment_days, return_cutoff_days=body.return_cutoff_days)
-    db.add(sup)
-    db.flush()
-    log("T1", "SETUP", "supplier_added", db, pharmacy=pid, supplier=sup.id)
+def add_supplier(pid: str, body: SupplierIn, idempotency_key: str | None = idempotency.header(),
+                 db: Session = Depends(get_db)):
+    def work():
+        sup = m.Supplier(pharmacy_id=pid, name=_name(body), verified=False, phone=body.phone,
+                         payment_days=body.payment_days, return_cutoff_days=body.return_cutoff_days)
+        db.add(sup)
+        db.flush()
+        log("T1", "SETUP", "supplier_added", db, pharmacy=pid, supplier=sup.id)
+        return _out(sup)
+
+    out = idempotency.once(db, pid, idempotency_key, "suppliers", body, work)
     db.commit()
-    return _out(sup)
+    return out
 
 
 @router.patch(f"{P}/suppliers/{{sid}}", response_model=SupplierOut)
@@ -87,16 +93,28 @@ def remove_supplier(pid: str, sid: int, db: Session = Depends(get_db)) -> Respon
 # --- Opening cash, stock and expenses ----------------------------------------------------
 
 @router.post(f"{P}/opening", response_model=Saved)
-def set_opening(pid: str, body: OpeningIn, db: Session = Depends(get_db)):
+def set_opening(pid: str, body: OpeningIn, idempotency_key: str | None = idempotency.header(),
+                db: Session = Depends(get_db)):
     """The cash in the drawer today (first day, step 4)."""
-    books.set_opening(db, get_pharmacy(db, pid), body.cash_on_hand, body.as_of)
+    def work():
+        books.set_opening(db, get_pharmacy(db, pid), body.cash_on_hand, body.as_of)
+        return Saved(saved=1)
+
+    out = idempotency.once(db, pid, idempotency_key, "opening", body, work, status=200)
     db.commit()
-    return Saved(saved=1)
+    return out
 
 
 @router.post(f"{P}/stock-batches", response_model=Saved, status_code=201)
-def add_stock(pid: str, body: list[StockBatchIn], db: Session = Depends(get_db)):
+def add_stock(pid: str, body: list[StockBatchIn], idempotency_key: str | None = idempotency.header(),
+              db: Session = Depends(get_db)):
     """Typed opening stock. All lines are saved, or none: every supplier is checked first."""
+    out = idempotency.once(db, pid, idempotency_key, "stock-batches", body, lambda: _add_stock(db, pid, body))
+    db.commit()
+    return out
+
+
+def _add_stock(db: Session, pid: str, body: list[StockBatchIn]) -> Saved:
     try:
         for line in body:
             shop_supplier(db, pid, line.supplier_id)
@@ -107,16 +125,20 @@ def add_stock(pid: str, body: list[StockBatchIn], db: Session = Depends(get_db))
                             strength=line.strength, batch_no=line.batch_no.strip(), expiry_date=line.expiry_date,
                             qty=line.qty, unit_cost=r2(line.unit_cost)))
     log("T1", "SETUP", "stock_typed", db, pharmacy=pid, lines=len(body))
-    db.commit()
     return Saved(saved=len(body))
 
 
 @router.post(f"{P}/expenses", response_model=Saved, status_code=201)
-def add_expenses(pid: str, body: list[ExpenseIn], db: Session = Depends(get_db)):
+def add_expenses(pid: str, body: list[ExpenseIn], idempotency_key: str | None = idempotency.header(),
+                 db: Session = Depends(get_db)):
     """Monthly rent and salaries, for the forecast (first day, step 5)."""
-    for line in body:
-        db.add(m.ExpenseSchedule(pharmacy_id=pid, category=line.category.strip(), amount=r2(line.amount),
-                                 day_of_month=line.day_of_month))
-    log("T1", "SETUP", "expenses_added", db, pharmacy=pid, lines=len(body))
+    def work():
+        for line in body:
+            db.add(m.ExpenseSchedule(pharmacy_id=pid, category=line.category.strip(), amount=r2(line.amount),
+                                     day_of_month=line.day_of_month))
+        log("T1", "SETUP", "expenses_added", db, pharmacy=pid, lines=len(body))
+        return Saved(saved=len(body))
+
+    out = idempotency.once(db, pid, idempotency_key, "expenses", body, work)
     db.commit()
-    return Saved(saved=len(body))
+    return out

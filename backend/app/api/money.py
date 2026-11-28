@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.engines import books, get_pharmacy
 from app.engines.today import get_today
 from app.schemas.product import PaymentIn, SalesDayIn, Saved, TodayOut
+from . import idempotency
 from .problems import ERRORS
 
 router = APIRouter(responses=ERRORS)
@@ -24,14 +25,24 @@ def today(pid: str, db: Session = Depends(get_db)):
 
 
 @router.post(f"{P}/payments", response_model=Saved, status_code=201)
-def record_payment(pid: str, body: PaymentIn, db: Session = Depends(get_db)):
-    books.record_payment(db, get_pharmacy(db, pid), body.invoice_id, body.amount, body.paid_on, body.method)
+def record_payment(pid: str, body: PaymentIn, idempotency_key: str | None = idempotency.header(),
+                   db: Session = Depends(get_db)):
+    def work():
+        books.record_payment(db, get_pharmacy(db, pid), body.invoice_id, body.amount, body.paid_on, body.method)
+        return Saved(saved=1)
+
+    out = idempotency.once(db, pid, idempotency_key, "payments", body, work)
     db.commit()
-    return Saved(saved=1)
+    return out
 
 
 @router.post(f"{P}/sales-days", response_model=Saved, status_code=201)
-def record_sales_day(pid: str, body: SalesDayIn, db: Session = Depends(get_db)):
-    books.record_sales_day(db, get_pharmacy(db, pid), body)
+def record_sales_day(pid: str, body: SalesDayIn, idempotency_key: str | None = idempotency.header(),
+                     db: Session = Depends(get_db)):
+    def work():
+        books.record_sales_day(db, get_pharmacy(db, pid), body)
+        return Saved(saved=1)
+
+    out = idempotency.once(db, pid, idempotency_key, "sales-days", body, work)
     db.commit()
-    return Saved(saved=1)
+    return out
