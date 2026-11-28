@@ -76,6 +76,8 @@ class FamilyContact(Base):
     3 undeliverable SMS in a row or a refused subscribe."""
 
     __tablename__ = "family_contact"
+    # Ids are never reused (SQLite would hand a deleted row's id on): job keys name a contact.
+    __table_args__ = {"sqlite_autoincrement": True}
     id: Mapped[int] = mapped_column(primary_key=True)
     pharmacy_id: Mapped[str] = mapped_column(ForeignKey("pharmacy.id"), index=True)
     card_code: Mapped[str] = mapped_column(String, index=True)
@@ -126,3 +128,15 @@ class SmsInbound(Base):
     card_code: Mapped[str | None] = mapped_column(String, nullable=True)
     outcome: Mapped[str] = mapped_column(String)    # joined | replied | refused | not_found | limited | ignored
     created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class DemoSms(Base):
+    """The drawn phone's thread in a demo or team-test shop (plan 5.7). Its number is made up
+    and only ever reaches the mock, so the texts themselves are kept, which no real SMS is."""
+
+    __tablename__ = "demo_sms"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pharmacy_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    direction: Mapped[str] = mapped_column(String)  # in: the phone texted 21213 · out: LaMP texted it
+    text: Mapped[str] = mapped_column(String)
+    at: Mapped[datetime] = mapped_column(DateTime)

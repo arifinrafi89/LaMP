@@ -14,8 +14,10 @@ ours, no Applink rule leaks out. Built so far:
                                                   part, at most once a day, 08:00 if it's night
     send_payment_receipt(db, pid, code, amount, balance, paid_on)
                                                   queued after a payment, if the family is ON
+    send_plan_sms(db, card)                       queued when the owner or the family sets the
+                                                  parts (patients.set_plan), if the family is ON
 
-The plan SMS (A2.3), the credit record (A3.1) and LaMP Plus (A3.2) come next.
+The credit record (A3.1) and LaMP Plus (A3.2) come next.
 """
 from datetime import date
 
@@ -116,7 +118,7 @@ def stop_family_sms(db: Session, pid: str, code: str, reason: str = "the pharmac
     now = sms.utcnow()
     join.stop(db, c, now, reason=reason)
     if not join._contacts(db, c.ref_hash, now):
-        client = client_for(db.get(Pharmacy, pid).kind)
+        client = sms.client(db.get(Pharmacy, pid).kind, join.address_of(c))
         client.unsubscribe("core", join.address_of(c))
         callbacks.deliver_mock(db, client)
     return "STOPPED"
@@ -147,7 +149,7 @@ def send_reminder_now(db: Session, pid: str, code: str) -> str:
     plan = patients._plan(d)
     enqueue(db, "family.reminder", {"contact_id": c.id, "n": nxt.n, "of": plan.parts, "amount": nxt.amount,
                                     "due_on": nxt.due_on.isoformat()},
-            run_at=sms.send_at(now), dedupe_key=_reminder_key(c.id, today))
+            run_at=sms.send_at(now, join.address_of(c)), dedupe_key=_reminder_key(c.id, today))
     logbus.log("T1", "FAMILY", "reminder_queued", db, pharmacy=pid, customer=d.label, part=nxt.n)
     return c.sms_status
 
@@ -171,7 +173,21 @@ def send_payment_receipt(db: Session, pid: str, code: str, amount: float, balanc
         return False
     enqueue(db, "family.receipt", {"contact_id": c.id, "amount": amount, "balance": balance,
                                    "paid_on": paid_on.isoformat()},
-            run_at=sms.send_at(sms.utcnow()), dedupe_key=f"family.receipt:{ref}")
+            run_at=sms.send_at(sms.utcnow(), join.address_of(c)), dedupe_key=f"family.receipt:{ref}")
+    return True
+
+
+def send_plan_sms(db: Session, d) -> bool:
+    """The plan just set on this card (`PatientDue`), to the family if they're ON. The same plan
+    set twice is texted once."""
+    c = _live(db, d.code)
+    if c is None or c.sms_status != "ON" or not d.plan_parts or not d.plan_first_on:
+        return False
+    first = patients.schedule(d.amount, d.plan_parts, d.plan_first_on)[0]
+    enqueue(db, "family.plan_sms", {"contact_id": c.id, "parts": d.plan_parts, "part_amount": first.amount,
+                                    "first_on": d.plan_first_on.isoformat()},
+            run_at=sms.send_at(sms.utcnow(), join.address_of(c)),
+            dedupe_key=f"family.plan_sms:{c.id}:{d.plan_parts}:{d.plan_first_on.isoformat()}:{d.amount:.2f}")
     return True
 
 
@@ -200,3 +216,13 @@ def receipt_sms(db: Session, payload: dict) -> None:
     sms.send(db, app="core", to=join.address_of(c), kind="receipt", lang=c.language, shop=shop, contact=c,
              pharmacy=shop.name, paid=payload["amount"], paid_on=date.fromisoformat(payload["paid_on"]),
              balance=payload["balance"])
+
+
+@job("family.plan_sms")
+def plan_sms(db: Session, payload: dict) -> None:
+    c, shop = _contact_and_shop(db, payload["contact_id"])
+    if c is None:
+        return
+    sms.send(db, app="core", to=join.address_of(c), kind="plan", lang=c.language, shop=shop, contact=c,
+             pharmacy=shop.name, parts=payload["parts"], part_amount=payload["part_amount"],
+             first_on=date.fromisoformat(payload["first_on"]))

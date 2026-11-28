@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 
 from app.schemas.product import (
     AppConfigOut, ChargeOtpIn, ChargeOut, ConsentsIn, CreditRecordOut, CreditShareOut, DeleteIn,
-    DeleteOut, DemoSignInIn, DemoSmsIn, DemoSmsOut, DemoThreadOut, DeviceOut, ExportOut, ExportStarted, LegalOut,
+    DeleteOut, DemoSignInIn, DeviceOut, ExportOut, ExportStarted, LegalOut,
     OtpChallengeOut, OtpRequestIn, OtpVerifyIn, PlusOtpIn, PlusOut, PlusSubscribeIn, Problem, RefreshIn, ShareIn,
     SignedInOut, SupportReportIn, SupportReportOut, TelemetryIn, TokenPairOut, UsageOut,
 )
@@ -62,10 +62,6 @@ ROUTES: list[tuple[str, str, Any, Any, int, str]] = [
     ("GET", "/app/config", None, AppConfigOut, 200, "I"),
     ("POST", "/support/reports", SupportReportIn, SupportReportOut, 201, "I"),
     ("POST", "/telemetry/events", TelemetryIn, None, 204, "I"),
-    # The demo shop's drawn phone (demo and team-test shops only)
-    ("POST", "/demo/sms", DemoSmsIn, DemoSmsOut, 200, "A"),
-    ("GET", "/demo/sms/thread", None, DemoThreadOut, 200, "A"),
-    ("POST", "/demo/reset", None, None, 204, "A"),
 ]
 
 _ERRORS = {code: {"model": Problem} for code in (401, 403, 404, 422, 429, 501)}

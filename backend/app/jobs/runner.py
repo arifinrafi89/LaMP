@@ -15,7 +15,7 @@ import socket
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from app.engines import logbus
@@ -41,12 +41,16 @@ def backoff(attempts: int) -> timedelta:
     return timedelta(minutes=4 ** max(0, attempts - 1))
 
 
-def claim(db: Session, now: datetime, limit: int = BATCH, worker: str = WORKER) -> list[int]:
-    """Mark up to `limit` due jobs running for this worker and return their ids."""
+def claim(db: Session, now: datetime, limit: int = BATCH, worker: str = WORKER,
+          kinds: tuple[str, ...] | None = None) -> list[int]:
+    """Mark up to `limit` due jobs running for this worker and return their ids. With `kinds`,
+    only jobs whose kind starts with one of them (the demo phone runs its own at once)."""
     db.execute(update(Job).where(Job.status == "running", Job.locked_at < now - STALE_AFTER)
                .values(status="queued", locked_by=None, locked_at=None))
-    rows = list(db.scalars(select(Job).where(Job.status == "queued", Job.run_at <= now)
-                           .order_by(Job.run_at, Job.id).limit(limit).with_for_update(skip_locked=True)))
+    q = select(Job).where(Job.status == "queued", Job.run_at <= now)
+    if kinds:
+        q = q.where(or_(*(Job.kind.startswith(k) for k in kinds)))
+    rows = list(db.scalars(q.order_by(Job.run_at, Job.id).limit(limit).with_for_update(skip_locked=True)))
     for j in rows:
         j.status, j.locked_by, j.locked_at, j.attempts = "running", worker, now, j.attempts + 1
     db.commit()
@@ -81,13 +85,14 @@ def run_one(factory: SessionFactory, job_id: int, now: datetime) -> bool:
             return False
 
 
-def run_due(factory: SessionFactory, now: datetime | None = None, limit: int = BATCH) -> int:
-    """Run every due job, a batch at a time; returns how many ran."""
+def run_due(factory: SessionFactory, now: datetime | None = None, limit: int = BATCH,
+            kinds: tuple[str, ...] | None = None) -> int:
+    """Run every due job (or only those of `kinds`), a batch at a time; returns how many ran."""
     now = now or utcnow()
     ran = 0
     while True:
         with factory() as db:
-            ids = claim(db, now, limit)
+            ids = claim(db, now, limit, kinds=kinds)
         for job_id in ids:
             run_one(factory, job_id, now)
         ran += len(ids)

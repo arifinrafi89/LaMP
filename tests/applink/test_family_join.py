@@ -527,3 +527,114 @@ def test_a_payment_sends_the_receipt_to_a_family_on_sms(client, factory):
     assert sent()[-1] == bn("receipt", pharmacy="Green Life Pharmacy", paid=100, paid_on=today,
                             balance=r.json()["amount"])
     assert len(sent()) == 2
+
+
+# --- The plan SMS and the demo shop's drawn phone (A2.3) ------------------------------------------
+
+def test_the_plan_sms_goes_when_the_owner_sets_the_parts(client, factory):
+    d = a_card(factory)
+    texts(client, factory, PHONE, f"LAMP {compact(d.code)}")
+    _with_plan(client, factory, d, parts=2)
+    _with_plan(client, factory, d, parts=2)  # the same plan again: one SMS
+    run(factory)
+    with factory() as db:
+        card = db.scalar(select(m.PatientDue).where(m.PatientDue.code == d.code))
+        first = patients.schedule(card.amount, 2, card.plan_first_on)[0]
+    assert sent()[1:] == [bn("plan", pharmacy="Green Life Pharmacy", parts=2, part_amount=first.amount,
+                             first_on=card.plan_first_on)]
+
+
+def test_the_plan_sms_goes_when_the_family_sets_it_on_the_web_card(client, factory):
+    d = a_card(factory)
+    texts(client, factory, PHONE, f"LAMP {compact(d.code)}")
+    with factory() as db:
+        today = as_of(db.get(m.Pharmacy, PID))
+    r = client.post(f"/api/v1/cards/{d.code}/plan", json={"parts": 4, "first_on": (today + timedelta(days=3)).isoformat()},
+                    headers={"Authorization": ""})
+    assert r.status_code == 200, r.text
+    run(factory)
+    assert len(sent()) == 2 and sent()[-1].startswith("Green Life Pharmacy: ")
+
+
+def test_no_plan_sms_without_sms(client, factory):
+    _with_plan(client, factory, a_card(factory))
+    run(factory)
+    assert sent() == []
+
+
+def demo_text(client, message):
+    r = client.post("/api/v1/demo/sms", json={"text": message})
+    assert r.status_code == 200, r.text
+    return [x["text"] for x in r.json()["replies"]]
+
+
+def test_the_drawn_phone_joins_and_gets_the_card_sms_in_the_same_answer(client, factory):
+    d = a_card(factory)
+    replies = demo_text(client, f"LAMP {compact(d.code)}")
+    assert replies == [bn("card", pharmacy="Green Life Pharmacy", amount=d.amount, code=d.code)]
+    assert status_in_app(client, d.code) == "ON"
+    assert demo_text(client, "LAMP")[0].startswith("Green Life Pharmacy: ")
+    thread = client.get("/api/v1/demo/sms/thread").json()["messages"]
+    assert [x["direction"] for x in thread] == ["in", "out", "in", "out"]
+    assert thread[0]["text"] == f"LAMP {compact(d.code)}"
+
+
+def test_what_the_owner_does_reaches_the_drawn_phones_thread(client, factory):
+    d = a_card(factory)
+    demo_text(client, f"LAMP {compact(d.code)}")
+    _with_plan(client, factory, d)
+    run(factory)
+    with factory() as db:
+        card = db.scalar(select(m.PatientDue).where(m.PatientDue.code == d.code))
+        first = patients.schedule(card.amount, 4, card.plan_first_on)[0]
+    assert client.get("/api/v1/demo/sms/thread").json()["messages"][-1]["text"] == bn(
+        "plan", pharmacy="Green Life Pharmacy", parts=4, part_amount=first.amount, first_on=card.plan_first_on)
+
+
+def test_the_drawn_phone_has_no_quiet_hours(client, factory, env):
+    night = datetime(2026, 11, 29, 17, 0, 0)  # 23:00 in Dhaka
+    at(env, night)
+    d = a_card(factory)
+    assert len(demo_text(client, f"LAMP {compact(d.code)}")) == 1
+
+
+def test_the_drawn_phone_never_reaches_applink(client, factory, env):
+    env.setenv("APPLINK_MODE", "sandbox")
+    get_settings.cache_clear()
+
+    def no_network():
+        raise AssertionError("the drawn phone must only ever use the mock")
+
+    no_network.cache_clear = lambda: None  # factory.reset() clears it after the test
+
+    env.setattr(client_factory, "_http", no_network)
+    d = a_card(factory)
+    assert demo_text(client, "LAMP HELP") == [bn("help")]
+    assert demo_text(client, "LAMP ZZ2QWERTYU") == [bn("not_found")]
+    assert len(demo_text(client, f"LAMP {compact(d.code)}")) == 1
+    demo_text(client, "LAMP STOP")
+    assert status_in_app(client, d.code) == "STOPPED"
+
+
+def test_reset_starts_the_drawn_phone_again(client, factory):
+    d = a_card(factory)
+    demo_text(client, f"LAMP {compact(d.code)}")
+    demo_text(client, "LAMP HELP")
+    assert client.post("/api/v1/demo/reset").status_code == 204
+    assert client.get("/api/v1/demo/sms/thread").json() == {"messages": []}
+    assert status_in_app(client, d.code) == "NONE"
+    later = time.time() + 60  # a person can't reset and text again within Applink's one-second stamp
+    mock()._clock = lambda: later
+    assert len(demo_text(client, f"LAMP {compact(d.code)}")) == 1  # joins again, limits cleared
+    assert demo_text(client, "LAMP HELP") == [bn("help")]
+
+
+def test_the_drawn_phone_is_for_demo_and_team_test_shops_only(client, factory):
+    with factory() as db:
+        ph = db.get(m.Pharmacy, PID)
+        ph.kind, ph.settings = "real", {k: v for k, v in (ph.settings or {}).items() if k != "as_of_date"}
+        db.commit()
+    assert client.post("/api/v1/demo/sms", json={"text": "LAMP"}).status_code == 404
+    assert client.get("/api/v1/demo/sms/thread").status_code == 404
+    assert client.post("/api/v1/demo/reset").status_code == 404
+    assert TestClient(app).post("/api/v1/demo/sms", json={"text": "LAMP"}).status_code == 401
