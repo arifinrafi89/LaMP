@@ -13,12 +13,19 @@ The cache key is sha256(model + prompt version + input text + sha256 of the raw 
 Budget helper for the chat: `live_allowed()` says whether today's budget allows another
 live call, and `record_spend(component, model, in_tokens, out_tokens)` logs one. The log
 format matches agents/chat.py: `date,component,model,in_tokens,out_tokens,usd`.
+
+Per shop (I2.3): `with meter() as m: await extraction.extract(...)` adds up every live call
+made inside the block (`m.calls`, `m.in_tokens`, `m.out_tokens`, `m.usd`), so the caller can
+write the shop's `ai_usage` row. Replayed answers cost nothing and aren't counted.
 """
 
 import base64
 import hashlib
 import io
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
@@ -56,6 +63,28 @@ class LLMResult:
 
 # --- Budget ---------------------------------------------------------------------------
 
+@dataclass
+class Meter:
+    calls: int = 0
+    in_tokens: int = 0
+    out_tokens: int = 0
+    usd: float = 0.0
+
+
+_meter: ContextVar[Meter | None] = ContextVar("lamp_llm_meter", default=None)
+
+
+@contextmanager
+def meter() -> Iterator[Meter]:
+    """Count the live calls made inside this block (this task and what it awaits)."""
+    m = Meter()
+    token = _meter.set(m)
+    try:
+        yield m
+    finally:
+        _meter.reset(token)
+
+
 def spent_today() -> float:
     """USD spent today, summed from eval/spend.log."""
     if not SPEND_LOG.exists():
@@ -76,6 +105,9 @@ def cost_usd(input_tokens: int, output_tokens: int) -> float:
 def record_spend(component: str, model: str, input_tokens: int, output_tokens: int) -> float:
     """Append one live call's cost to eval/spend.log and return it in USD."""
     usd = cost_usd(input_tokens, output_tokens)
+    if (m := _meter.get()) is not None:
+        m.calls, m.in_tokens, m.out_tokens, m.usd = (m.calls + 1, m.in_tokens + input_tokens,
+                                                     m.out_tokens + output_tokens, m.usd + usd)
     SPEND_LOG.parent.mkdir(parents=True, exist_ok=True)
     with SPEND_LOG.open("a", encoding="utf-8") as f:
         f.write(f"{date.today().isoformat()},{component},{model},{input_tokens},{output_tokens},{usd:.6f}\n")

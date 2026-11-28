@@ -6,7 +6,8 @@ Money is stored as Float in whole or 2-decimal BDT; engines round outputs to 2 d
 
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, event, false
+from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String,
+                        UniqueConstraint, event, false)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
 # Pharmacy kinds (build plan 4.2). Only demo and team_test shops may keep a fixed
@@ -240,6 +241,59 @@ class Capture(Base):
     status: Mapped[str] = mapped_column(String, default="needs_review")
     extraction: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime)
+    # I2.3: the photo kept privately (stored_file), its hash, the app's Idempotency-Key, the AI cost.
+    file_id: Mapped[str | None] = mapped_column(ForeignKey("stored_file.id"), nullable=True, default=None)
+    image_sha256: Mapped[str | None] = mapped_column(String, nullable=True, default=None)
+    idempotency_key: Mapped[str | None] = mapped_column(String, nullable=True, default=None)
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+
+
+class StoredFile(Base):
+    """A file kept in the database, since Render's disk is wiped on every restart (build plan
+    4.2, D5): a bill photo (rotated, shrunk, its metadata such as GPS removed), a credit-record
+    PDF or an export. At most 2 MB. Object storage replaces it in Phase 2."""
+
+    __tablename__ = "stored_file"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    pharmacy_id: Mapped[str] = mapped_column(ForeignKey("pharmacy.id"), index=True)
+    kind: Mapped[str]                 # bill_photo | credit_pdf | export
+    mime: Mapped[str]
+    size: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str]
+    content: Mapped[bytes] = mapped_column("bytes", LargeBinary)  # the column is `bytes`, as in 4.2
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class AiUsage(Base):
+    """What a shop's AI calls cost, a row per month and component (build plan 4.2, 6.4);
+    replaces eval/spend.log for shops. Recorded (replayed) answers cost nothing."""
+
+    __tablename__ = "ai_usage"
+    __table_args__ = (UniqueConstraint("pharmacy_id", "month", "component", name="uq_ai_usage_month"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    pharmacy_id: Mapped[str] = mapped_column(ForeignKey("pharmacy.id"))
+    month: Mapped[str]                # "2026-11", in Dhaka
+    component: Mapped[str]            # extraction | chat
+    calls: Mapped[int] = mapped_column(Integer, default=0)
+    in_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    out_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+
+
+class IdempotencyKey(Base):
+    """A POST the app may retry (build plan 2.1 "Safe retries"): the same key with the same body
+    within 48 hours gets the first answer again; with a different body, 422."""
+
+    __tablename__ = "idempotency_key"
+    __table_args__ = (UniqueConstraint("pharmacy_id", "key", name="uq_idempotency_shop_key"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    pharmacy_id: Mapped[str] = mapped_column(ForeignKey("pharmacy.id"))
+    key: Mapped[str]
+    route: Mapped[str]
+    request_hash: Mapped[str]
+    status_code: Mapped[int] = mapped_column(Integer)
+    response: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
 
 
 class ReturnClaim(Base):
