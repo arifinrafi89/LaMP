@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I2.3: capture changes).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (MP3, the server half).*
 
 **How we work (since 28 Nov)**
 
@@ -86,7 +86,20 @@
   - **The photo:** kept in `stored_file` (`kind=bill_photo`, at most 2 MB), rotated and shrunk to 1,600 px by `llm.preprocess_image`, which also removes its metadata (GPS, camera). The capture gets `file_id`, `image_sha256`, `idempotency_key` and `cost_usd`. Capture ids are random now (`cap-` + 12 hex), not a count across shops. `image_url` is still null: there is no signed-link route yet.
   - **Trap:** SQLite in the tests doesn't enforce foreign keys, but Postgres does. Without a `relationship()`, SQLAlchemy may insert a child row before its parent, so flush the parent first (as for `stored_file` before `capture`). The Postgres CI job catches this.
   - **AI cost:** `with llm.meter() as spent:` adds up the live calls inside the block, and `usage.record_ai` writes `ai_usage` (shop, Dhaka month, component). Replayed answers cost nothing. Chat (I3.1) can use the same meter. The per-shop USD budgets of plan 6.4 are still to enforce, with I3.1.
-- **Next:** flow step 12, **MP3 locally:** sign in (mock OTP), set up a shop, scan a demo bill, and Today shows the figures, with the app against a local server. If no phone or emulator is to hand, an API walk-through test of the same path is a good stand-in. After that, flow step 13, the credit record (A3.1 + I3.2).
+- **MP3, the server half (flow step 12), PR #37:** `tests/api/test_mp3_walkthrough.py` walks a brand-new owner through the API in mock mode:
+  - sign in with OTP `123456`, consents, create the shop, suppliers, opening cash, stock, expenses, setup complete;
+  - scan a demo bill, retry it with the same `Idempotency-Key`, confirm it; Today shows the shop's own cash;
+  - add a customer, the family texts the join code, and the card shows SMS ON and gets its card SMS (at 08:00 if it's night);
+  - the shop's History chain is intact.
+
+  It runs on SQLite and Postgres in CI. `mobile/` hasn't changed since its last green CI run (`mobile.yml`, PR #27). The app needs Flutter 3.50.1: a laptop with an older SDK can't resolve its packages, so upgrade Flutter before running it.
+  - **Still to do by a person (10 minutes):** run the app against a local server (`cd backend && uvicorn app.main:app`, then `flutter run --dart-define=LAMP_API_URL=http://<laptop IP>:8000`) and walk the same path on a phone. Step 12 gets its tick after that.
+- **Next:** flow step 13, **A3.1 + I3.2, the credit record** (BDT 10 through CaaS; build plan 3.7, 2.2):
+  - the charge state machine (`charge`, `charge_event`; `/caas/direct/debit` gives P1003, then the OTP on the owner's phone, then `caas/notify` settles it), replacing the `applink.caas_notify` handler at the bottom of `callbacks.py`;
+  - the credit-record routes still in `contract.py` (preview, purchases, OTP, PDF, shares, `/r/{token}`);
+  - `on_paid` builds the PDF into `stored_file` (`kind=credit_pdf`).
+
+  Mock scenarios: …03 E1326 on debit, …04 notification says failed, …05 debit times out then paid.
 - **Traps hit today:**
   - The clone path "Applink Hackathon" has a space. `alembic.ini` now lists migration folders one per line; keep it that way.
   - FastAPI here wraps included routers lazily (`_IncludedRouter`). To list every route, walk them the way `tests/tenancy/test_tenancy_routes.py` does.
@@ -122,7 +135,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 9. [x] **A2.2 part 2, families by SMS:** the facade (`applink/services.py`), `join.py`, both join routes, delivery reports. · on `main` (PRs #33, #34)
 10. [x] **A2.3 The plan SMS; `/demo/sms`**, the drawn phone's thread, `/demo/reset`. · on `main` (PR #35)
 11. [x] **I2.3 Capture changes:** `stored_file`, idempotency, the free plan's 10 scans, `ai_usage`. · on `main` (PR #36)
-12. [ ] **MP3 locally:** sign in (mock OTP), set up a shop, scan a demo bill, and Today shows the figures, with the app against a local server.
+12. [ ] **MP3 locally:** sign in (mock OTP), set up a shop, scan a demo bill, and Today shows the figures, with the app against a local server. · server half on `main` (PR #37, an API walk-through test); the app run by a person is still to do
 13. [ ] **A3.1 + I3.2 Credit record:** the CaaS state machine and charging notification; preview, PDF, shares, `/r/{token}`, `on_paid`.
 14. [ ] **A3.2 + I3.1 LaMP Plus and Ask:** consent, the OTP on the Plus app, cancel, entitlements; chat with `pid` from the session, the Plus gate, per-shop budget.
 15. [ ] **I3.3 Approvals;** `/dev`, `/lenders` and `/consents` not mounted in production.
