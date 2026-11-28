@@ -27,6 +27,8 @@ from app.auth.config import get_settings as auth_settings
 from app.db import models as m
 from app.db.seed import load_seed
 from app.db.session import get_db
+from app.engines import patients
+from app.engines.common import as_of
 from app.jobs import registry, runner
 from app.jobs.models import Job
 from app.main import app
@@ -400,3 +402,128 @@ def test_quiet_hours(utc, quiet):
 def test_a_day_starts_at_midnight_in_dhaka():
     assert sms.day_start(datetime(2026, 11, 29, 17, 0)) == datetime(2026, 11, 28, 18, 0)  # 23:00 Dhaka, 29 Nov
     assert sms.day_start(datetime(2026, 11, 29, 19, 0)) == datetime(2026, 11, 29, 18, 0)  # 01:00 Dhaka, 30 Nov
+
+
+# --- From the owner's app (A2.2 part 2b): the counter route, Stop SMS, Remind, receipts ------------
+
+def _masking_off(env):
+    env.setenv("APPLINK_MASKING", "false")
+    env.setenv("FAMILY_JOIN_ROUTES", "text,counter")
+    get_settings.cache_clear()
+    client_factory.reset()
+
+
+def _phone_body(phone=PHONE, wording=None, language="en"):
+    from app.auth.legal import FAMILY_WORDING
+
+    return {"phone": phone, "language": language, "consent": {"agreed": True, "wording_version": wording or FAMILY_WORDING}}
+
+
+def test_the_counter_route_is_refused_while_numbers_are_masked(client, factory):
+    d = a_card(factory)
+    r = client.post(f"{P}/customers/{d.code}/phone", json=_phone_body())
+    assert r.status_code == 403 and r.json()["code"] == "join_by_text"
+    assert contact(factory, d.code) is None
+
+
+def test_the_counter_route_once_masking_is_off(client, factory, env):
+    _masking_off(env)
+    d = a_card(factory)
+    r = client.post(f"{P}/customers/{d.code}/phone", json=_phone_body())
+    assert r.status_code == 202 and r.json() == {"sms_status": "PENDING"}
+    run(factory)
+    c = contact(factory, d.code)
+    assert (c.sms_status, c.join_route, c.language) == ("ON", "counter", "en")
+    assert c.phone_enc.startswith("v1.") and "1912345620" not in c.phone_enc + c.ref_enc
+    assert sent() == [templates.render("card", "en", pharmacy="Green Life Pharmacy", amount=d.amount, code=d.code)]
+    with factory() as db:
+        assert db.get(ApplinkConsent, c.consent_id).channel == "counter"
+    assert client.post(f"{P}/customers/{d.code}/phone", json=_phone_body()).json() == {"sms_status": "ON"}  # same phone
+    r = client.post(f"{P}/customers/{d.code}/phone", json=_phone_body(OTHER))
+    assert r.status_code == 409  # one phone per card
+
+
+@pytest.mark.parametrize("body,status,code", [
+    (_phone_body("01712345678"), 422, "not_banglalink"),
+    (_phone_body("12345"), 422, "invalid"),
+    (_phone_body(wording="family-sms-2020-01-01"), 422, "invalid"),
+])
+def test_the_counter_route_checks_the_number_and_the_wording(client, factory, env, body, status, code):
+    _masking_off(env)
+    r = client.post(f"{P}/customers/{a_card(factory).code}/phone", json=body)
+    assert r.status_code == status and r.json()["code"] == code
+
+
+def test_the_counter_route_needs_this_shops_card(client, factory, env):
+    _masking_off(env)
+    assert client.post(f"{P}/customers/ZZ-AAAA-BBBB/phone", json=_phone_body()).status_code == 404
+
+
+def test_stop_sms_from_the_app(client, factory):
+    d = a_card(factory)
+    texts(client, factory, PHONE, f"LAMP {compact(d.code)}")
+    r = client.delete(f"{P}/customers/{d.code}/phone")
+    assert r.status_code == 200 and r.json() == {"sms_status": "STOPPED"}
+    run(factory)
+    assert status_in_app(client, d.code) == "STOPPED"
+    with factory() as db:
+        assert db.scalar(select(Subscriber.status).where(Subscriber.app == "core")) == "UNREGISTERED"
+    other = a_card(factory, 1)
+    assert client.delete(f"{P}/customers/{other.code}/phone").json() == {"sms_status": "NONE"}
+
+
+def test_stopping_one_card_keeps_the_phones_other_cards(client, factory):
+    d0, d1 = a_card(factory, 0), a_card(factory, 1)
+    for d in (d0, d1):
+        texts(client, factory, PHONE, f"LAMP {compact(d.code)}")
+    client.delete(f"{P}/customers/{d0.code}/phone")
+    run(factory)
+    assert (status_in_app(client, d0.code), status_in_app(client, d1.code)) == ("STOPPED", "ON")
+    assert calls("/subscription/send") == 1  # no unsubscribe while another card still uses the phone
+
+
+def _with_plan(client, factory, d, parts=4):
+    with factory() as db:
+        today = as_of(db.get(m.Pharmacy, PID))
+    r = client.put(f"{P}/customers/{d.code}/plan", json={"parts": parts, "first_on": (today + timedelta(days=7)).isoformat()})
+    assert r.status_code == 200, r.text
+    return today
+
+
+def test_remind_sends_the_next_part_once_a_day(client, factory):
+    d = a_card(factory)
+    texts(client, factory, PHONE, f"LAMP {compact(d.code)}")
+    today = _with_plan(client, factory, d)
+    r = client.post(f"{P}/customers/{d.code}/remind")
+    assert r.status_code == 202 and r.json() == {"sms_status": "ON"}
+    run(factory)
+    with factory() as db:
+        part = patients.next_part(db.scalar(select(m.PatientDue).where(m.PatientDue.code == d.code)), today)
+    assert sent()[-1] == bn("reminder", pharmacy="Green Life Pharmacy", n=part.n, of=4, amount=part.amount,
+                            due_on=part.due_on)
+    again = client.post(f"{P}/customers/{d.code}/remind")
+    assert again.status_code == 429 and again.json()["code"] == "rate_limited"
+    assert "reminder_queued" in history(client)
+
+
+def test_remind_needs_sms_and_a_plan(client, factory):
+    d = a_card(factory)
+    assert client.post(f"{P}/customers/{d.code}/remind").status_code == 409  # no SMS
+    texts(client, factory, PHONE, f"LAMP {compact(d.code)}")
+    with factory() as db:
+        assert db.scalar(select(m.PatientDue.plan_parts).where(m.PatientDue.code == d.code)) is None
+    assert client.post(f"{P}/customers/{d.code}/remind").status_code == 409  # no plan
+
+
+def test_a_payment_sends_the_receipt_to_a_family_on_sms(client, factory):
+    d0, d1 = a_card(factory, 0), a_card(factory, 1)
+    texts(client, factory, PHONE, f"LAMP {compact(d0.code)}")
+    with factory() as db:
+        today = as_of(db.get(m.Pharmacy, PID))
+    r = client.post(f"{P}/customers/{d0.code}/payments", json={"amount": 100, "on": today.isoformat()})
+    assert r.status_code == 201
+    client.post(f"{P}/customers/{d1.code}/payments", json={"amount": 100, "on": today.isoformat()})  # no SMS: none
+    run(factory)
+    assert sent()[-1] == bn("receipt", pharmacy="Green Life Pharmacy", paid=100, paid_on=today,
+                            balance=r.json()["amount"])
+    assert len(sent()) == 2

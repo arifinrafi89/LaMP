@@ -2,17 +2,22 @@
 join text, adding a card, a sale, a payment, and the plan set with the family at the counter.
 
 Mounted on the owner router in routes.py, so {pid} is already the caller's own shop; a card
-code of another shop is 404. Amounts only: there is no name field. The phone and remind
-routes come with the Applink facade (A2.2 part 2), as does the receipt SMS for a payment.
+code of another shop is 404. Amounts only: there is no name field. The family's SMS (the
+counter route, stopping, "Remind" and the receipt after a payment) goes through the Applink
+facade (app/applink/services.py, A2.2): nothing here touches Applink itself.
 """
+import uuid
+
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.applink import services
 from app.db.session import get_db
 from app.engines import get_pharmacy, patients
 from app.schemas import PatientCardOut
-from app.schemas.product import CustomerBalance, CustomerCreate, CustomerCreated, CustomerMoneyIn, CustomerPlanIn, CustomerRow
+from app.schemas.product import (CustomerBalance, CustomerCreate, CustomerCreated, CustomerMoneyIn, CustomerPhoneIn,
+                                 CustomerPlanIn, CustomerRow, SmsStatusOut)
 
 from .problems import ERRORS
 
@@ -44,6 +49,7 @@ def add_sale(pid: str, code: str, body: CustomerMoneyIn, db: Session = Depends(g
 @router.post(f"{C}/{{code}}/payments", response_model=CustomerBalance, status_code=201)
 def add_payment(pid: str, code: str, body: CustomerMoneyIn, db: Session = Depends(get_db)):
     out = patients.record(db, pid, code, "payment", body.amount, body.on, body.method or "cash")
+    services.send_payment_receipt(db, pid, code, body.amount, out.amount, body.on, ref=uuid.uuid4().hex)
     db.commit()
     return out
 
@@ -55,3 +61,29 @@ def set_plan(pid: str, code: str, body: CustomerPlanIn, db: Session = Depends(ge
     out = patients.set_plan(db, d.code, body.parts, body.first_on, by="owner")
     db.commit()
     return out
+
+
+@router.post(f"{C}/{{code}}/phone", response_model=SmsStatusOut, status_code=202)
+def add_phone(pid: str, code: str, body: CustomerPhoneIn, db: Session = Depends(get_db)):
+    """The counter route (plan 3.4 route 2): the owner types the family's number after reading
+    the consent aloud. 403 `join_by_text` while Applink masks numbers, which is today."""
+    status = services.start_family_opt_in(db, pid, code, body.phone, body.language, body.consent.wording_version)
+    db.commit()
+    return SmsStatusOut(sms_status=status)
+
+
+@router.delete(f"{C}/{{code}}/phone", response_model=SmsStatusOut)
+def stop_phone(pid: str, code: str, db: Session = Depends(get_db)):
+    """The owner's "Stop SMS" for this card, whichever way the family joined."""
+    status = services.stop_family_sms(db, pid, code)
+    db.commit()
+    return SmsStatusOut(sms_status=status)
+
+
+@router.post(f"{C}/{{code}}/remind", response_model=SmsStatusOut, status_code=202)
+def remind(pid: str, code: str, db: Session = Depends(get_db)):
+    """The owner's "Remind": the next plan part, at most once a day (429 after that); at 08:00
+    if it's night. 409 if the family doesn't get SMS or has no plan."""
+    status = services.send_reminder_now(db, pid, code)
+    db.commit()
+    return SmsStatusOut(sms_status=status)
