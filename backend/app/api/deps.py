@@ -81,3 +81,15 @@ def dev_only() -> None:
     """Demo controls exist only with DEV_MODE=true."""
     if not settings.dev_mode:
         raise HTTPException(404, "Not Found")
+
+
+def require_plus(caller: Caller = Depends(require_owner), db: Session = Depends(get_db)) -> Caller:
+    """LaMP Plus screens (plan 2.2, D1): Cash, Plan and Approvals answer 403 `plus_required`
+    unless the owner's Plus mirror is REGISTERED or TRIAL, read at each call, so a cancel locks
+    them at once. Every shop alike: the demo shop starts Plus through the mock."""
+    from app.auth import sessions
+    from app.db.models import Owner
+
+    if sessions.plan_of(db, db.get(Owner, caller.owner_id)) != "plus":
+        raise ApiProblem(403, "plus_required", "This is part of LaMP Plus.")
+    return caller

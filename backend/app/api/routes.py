@@ -72,7 +72,7 @@ from app.auth import sessions
 from . import examples as ex
 from . import idempotency
 from . import account, credit_record, customers, me, money, plus, setup, shop, support
-from .deps import Caller, dev_only, require_lender, require_owner
+from .deps import Caller, dev_only, require_lender, require_owner, require_plus
 
 router = APIRouter()   # public: health, owner unlock, lender catalogue
 owner = APIRouter()    # /pharmacies/{pid}/*: owner session for that pharmacy
@@ -82,6 +82,7 @@ dev = APIRouter()      # /dev/*: only with DEV_MODE=true
 # /lenders/{lid}/* and /dev/*, mounted only with DEV_MODE=true (build plan 2.2, I3.3): in
 # production the credit record's share link replaces them until a real lender signs up.
 lenders_demo = APIRouter()
+PLUS = [Depends(require_plus)]  # Cash, Plan and Approvals: LaMP Plus screens (plan 2.2)
 consents_demo = APIRouter()  # /pharmacies/{pid}/consents*: mounted on the owner router
 
 
@@ -390,7 +391,7 @@ def get_dues(pid: str, db: Session = Depends(get_db)):
     return engines.get_dues(db, pid)
 
 
-@owner.get("/pharmacies/{pid}/forecast", response_model=ForecastOut)
+@owner.get("/pharmacies/{pid}/forecast", response_model=ForecastOut, dependencies=PLUS)
 def get_forecast(pid: str, days: int = 30, db: Session = Depends(get_db)):
     return engines.get_forecast(db, pid, days)
 
@@ -405,17 +406,17 @@ def get_expiry(pid: str, horizon_days: int = 60, db: Session = Depends(get_db)):
     return engines.get_expiry(db, pid, horizon_days)
 
 
-@owner.get("/pharmacies/{pid}/orders", response_model=list[OrderOut])
+@owner.get("/pharmacies/{pid}/orders", response_model=list[OrderOut], dependencies=PLUS)
 def list_orders(pid: str, db: Session = Depends(get_db)):
     return engines.list_orders(db, pid)
 
 
-@owner.get("/pharmacies/{pid}/orders/{oid}/trim", response_model=TrimOut)
+@owner.get("/pharmacies/{pid}/orders/{oid}/trim", response_model=TrimOut, dependencies=PLUS)
 def get_trim(pid: str, oid: str, db: Session = Depends(get_db)):
     return engines.get_trim(db, pid, oid)
 
 
-@owner.post("/pharmacies/{pid}/funding-plan", response_model=FundingPlanOut)
+@owner.post("/pharmacies/{pid}/funding-plan", response_model=FundingPlanOut, dependencies=PLUS)
 def funding_plan(pid: str, body: FundingRequest | None = Body(default=None), db: Session = Depends(get_db)):
     if body is None or (body.amount is None and body.needed_by is None):
         return engines.get_funding_plan(db, pid)
@@ -446,19 +447,19 @@ def get_shelf_life_credit(pid: str, db: Session = Depends(get_db)):
 
 # --- Actions: only this approve endpoint can approve ------------------------------------
 
-@owner.get("/pharmacies/{pid}/actions", response_model=list[ActionOut])
+@owner.get("/pharmacies/{pid}/actions", response_model=list[ActionOut], dependencies=PLUS)
 def list_actions(pid: str, db: Session = Depends(get_db)):
     return engines.list_actions(db, pid)
 
 
-@owner.post("/pharmacies/{pid}/actions", response_model=ActionOut)
+@owner.post("/pharmacies/{pid}/actions", response_model=ActionOut, dependencies=PLUS)
 def propose_action(pid: str, proposal: ActionProposal, db: Session = Depends(get_db)):
     """Over HTTP the caller is always the owner: `proposed_by` in the body is ignored.
     The chat proposes in-process as "agent", the follow-up runner as "lamp-scheduler"."""
     return engines.propose_action(db, pid, proposal.model_copy(update={"proposed_by": None}), "owner")
 
 
-@owner.post("/pharmacies/{pid}/actions/{aid}/approve", response_model=ActionOut)
+@owner.post("/pharmacies/{pid}/actions/{aid}/approve", response_model=ActionOut, dependencies=PLUS)
 def approve_action(pid: str, aid: str, body: ApprovalIn | None = Body(default=None), db: Session = Depends(get_db)):
     """Loan applications (Tier 3) re-ask the owner PIN: re-authentication at approval."""
     a = action_engine.get_action(db, pid, aid)
@@ -472,12 +473,12 @@ def approve_action(pid: str, aid: str, body: ApprovalIn | None = Body(default=No
     return action_engine.execute_owner_approval(db, pid, aid)
 
 
-@owner.post("/pharmacies/{pid}/actions/{aid}/reject", response_model=ActionOut)
+@owner.post("/pharmacies/{pid}/actions/{aid}/reject", response_model=ActionOut, dependencies=PLUS)
 def reject_action(pid: str, aid: str, db: Session = Depends(get_db)):
     return engines.reject_action(db, pid, aid)
 
 
-@owner.get("/pharmacies/{pid}/followups", response_model=list[FollowUpOut])
+@owner.get("/pharmacies/{pid}/followups", response_model=list[FollowUpOut], dependencies=PLUS)
 def list_followups(pid: str, db: Session = Depends(get_db)):
     """The approved plan's conditional steps and whether they have fired."""
     engines.get_pharmacy(db, pid)

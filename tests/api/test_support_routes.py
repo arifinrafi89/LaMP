@@ -22,7 +22,7 @@ def test_app_config_needs_no_sign_in(anon, monkeypatch):
     assert "bd.lamp.shop" in settings.play_url  # the app's applicationId
 
 
-def test_usage_on_the_free_plan(client, api_db):
+def test_usage_on_the_free_plan(client, free_plan, api_db):
     usage.record_ai(api_db, "green-life", "extraction", 1, 100, 10, 0.005)
     api_db.commit()
     r = client.get(f"{P}/usage").json()

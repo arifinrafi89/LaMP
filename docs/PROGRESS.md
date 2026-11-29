@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18, account routes and tenancy tests; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate on Cash, Plan and Approvals; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -34,12 +34,18 @@
   - **#49 `ayon/A3.3-demo-reseed`** (flow step 16, part 3) is stacked on #47.
   - **#50 `ayon/17-account-support`** (flow step 17, part 1) is stacked on #49.
   - **#51 `ayon/17-me-export-delete`** (flow step 17, part 2) is stacked on #50.
-  - **#52 `ayon/I3.4-tenancy`** (flow step 18) is stacked on #51. Merge it last.
+  - **#52 `ayon/I3.4-tenancy`** (flow step 18) is stacked on #51.
+  - **#53 lands #46, #47 and #49 on `main`.** Those three were merged into their stacked bases, as #42–#45 were. **From #50 on, every PR targets `main` directly**: its diff shows the earlier unmerged commits until they land, but nothing can be stranded. Merge in order: #53, #50, #51, #52, then #54.
+  - **#54 `ayon/plus-gate`:** the Plus gate on Cash, Plan and Approvals (below).
   - **#48 lands #42–#45 on `main`.** Those four were merged into their stacked base branches, not into `main`, because their bases were never deleted. Merge #48 first. Then, for each next PR, change its base to `main` before merging it, or delete the branch under it.
 - **Flow step 14 waits on a person with the OpenAI key:** the new chat recordings and `python eval/redteam.py --record` (below). Its code is in #42 and #43.
 - **Next for whoever picks up: flow step 19, the Stage 4 checks:** the cross-testing pass (plan 9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 the secret scan of the whole history (`server.yml` already runs gitleaks on every push); Y4.2 integration tests against a local server. Most of it needs people, or the OpenAI key for the red team's `--record`.
   - **Still open from A3.3:** LaMP Plus's `renews_on`. The reconcile already reads `getSubscriberChargingInfo`; keeping `lastChargedDate` needs a column on `subscriber` (an applink migration).
-- **Open decision, the Plus gate on Cash, Plan and Approvals:** Ask returns 403 `plus_required` on the free plan now (#43), for every shop, demo included: the demo shop starts LaMP Plus through the mock, as the video's 1:00 moment shows. Plan 2.2 says Cash, Plan and Approvals are Plus-only too, and the app already locks them from `/me`'s entitlements, but their routes don't check yet. Gating them means picking the routes and signing the demo shop into Plus in the tests' fixtures (`tests/agents/conftest.py`'s `on_plus` shows how).
+- **The Plus gate on Cash, Plan and Approvals, PR #54:** `deps.require_plus` (`routes.PLUS`) answers 403 `plus_required` unless the owner's Plus mirror is REGISTERED or TRIAL. It's read at each call, so a cancel or a failed renewal locks the screens at once.
+  - **Gated:** `/forecast`, `/orders`, `/orders/{oid}/trim`, `/funding-plan`, `/actions` (list, propose, approve, reject) and `/followups`: the routes the app's Cash, Plan and Approvals screens call.
+  - **Not gated:** `/pause` (a safety switch must always work), the free screens, and LaMP.ai's older reads (`/accounts`, `/dues`, `/alerts`, `/expiry`, `/passport`), which free screens use.
+  - **Every shop alike, the demo shop included:** a judge starts Plus through the mock (code 123456), as `scripts/demo_run.py` now does.
+  - **Tests:** the API and tenancy fixtures put the owner on Plus (`on_plus` in `tests/api/conftest.py`), and the free-plan tests ask for the `free_plan` fixture.
 - **Safe retries on the money POSTs, PR #39** (plan 2.1, not a flow step of its own): customer cards, sales and payments; supplier payments; sales days; suppliers, opening cash, stock and expenses; and capture confirm all take the app's `Idempotency-Key`. A retry with the same key and body records nothing twice and gets the first answer; another body or route with that key gets 422; a refused request isn't remembered. In a new money route, wrap the work: `idempotency.once(db, pid, idempotency_key, route, body, work)`, with `idempotency_key: str | None = idempotency.header()`.
 - **Only a person can do these:** the 10-minute app check for MP3 (Flutter 3.50.1 needed), and everything parked on website dashboards.
 - **Earlier, 28 Nov:** Ishmam's setup was merged (Alembic with `core` and `applink` branches, the `owner` table and shop kinds, contract v1, real Dhaka dates, the job stubs), then flow steps 1–3.
