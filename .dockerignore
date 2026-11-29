@@ -1,0 +1,10 @@
+# The Render image (deploy/api.Dockerfile) is built from the repository root: send only what it copies.
+**
+!backend/pyproject.toml
+!backend/app
+!backend/alembic.ini
+!backend/migrations
+!seed
+!eval/replay
+**/__pycache__
+**/*.pyc
