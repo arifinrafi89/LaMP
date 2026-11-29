@@ -27,6 +27,7 @@ CLASSES: list[tuple[str, str]] = [
     ("dev", r"^/api/v1/dev/.*$"),
     ("demo", r"^/api/v1/demo/.*$"),
     ("callback", r"^/applink/.*$"),
+    ("share", r"^/r/\{token\}(/pdf)?$"),                    # a lender's link: the token is the key
     ("ops", r"^/api/v1/internal/.*$"),
     ("docs", r"^/(openapi\.json|docs(/oauth2-redirect)?|redoc)$"),
 ]
@@ -162,3 +163,20 @@ def test_routes_list_sees_hidden_routes_too():
     assert "/api/v1/legal/terms" in paths  # include_in_schema=False, like Applink's callbacks (A2.1)
     assert sum(p.startswith("/api/v1/pharmacies/{pid}") for p in paths) >= 30
     assert not [r for r in app.routes if isinstance(r, APIRoute) and r.path.startswith("/api/v1/pharmacies")]
+
+
+def test_bs_credit_record_link_is_bs_alone(two_shops, tenancy_db):
+    """Swapped ids (item 3) for the credit record: A's token can't see, revoke or reuse B's link."""
+    from app.engines import credit_record
+
+    client, ids = two_shops
+    b_link = credit_record.share(tenancy_db, B, "chg-bravo", "Bravo Bank", 7, "http://testserver")
+    tenancy_db.commit()
+    r = client.delete(f"/api/v1/pharmacies/{A}/credit-record/shares/{b_link['id']}")
+    assert r.status_code == 404 and _no_b(r.text)
+    assert client.get(f"/api/v1/pharmacies/{A}/credit-record").json()["shares"] == []
+    assert client.get(f"/api/v1/pharmacies/{A}/credit-record/pdf").status_code == 409  # A hasn't bought one
+    r = client.delete(f"/api/v1/pharmacies/{B}/credit-record/shares/{b_link['id']}")  # B's shop id: 404 too
+    assert r.status_code == 404
+    page = client.get(b_link["url"].removeprefix("http://testserver"))
+    assert page.status_code == 200 and "Bravo Medical Hall" in page.text  # the lender's link works alone

@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     alert_email_to: str = ""       # comma-separated
     alert_email_from: str = ""     # a verified sender in the Brevo account
     alert_cooldown_minutes: int = 10
+    # The address lenders open credit-record links on (`<PUBLIC_URL>/r/<token>`), e.g.
+    # https://lamp-api-k2xf.onrender.com. Empty: the address the request came in on.
+    public_url: str = ""
 
     @field_validator("cors_origins", mode="before")
     @classmethod

@@ -264,6 +264,41 @@ class StoredFile(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
 
 
+class CreditRecord(Base):
+    """The shop's credit record, bought for BDT 10 (build plan 3.7, 4.2; task I3.2): built once
+    the charge is PAID. `figures` are the numbers the PDF and the lender's page show, as they
+    were on `built_at`; the PDF itself is a `stored_file`. One per shop. `charge_id` names the
+    Applink charge (the applink branch's `charge` table), so it has no foreign key here."""
+
+    __tablename__ = "credit_record"
+    id: Mapped[str] = mapped_column(String, primary_key=True)          # cr-<hex>
+    pharmacy_id: Mapped[str] = mapped_column(ForeignKey("pharmacy.id"), unique=True)
+    charge_id: Mapped[str]
+    file_id: Mapped[str | None] = mapped_column(ForeignKey("stored_file.id"), nullable=True, default=None)
+    figures: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    built_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+
+
+class CreditShare(Base):
+    """One lender's link to the credit record (build plan 2.2): `/r/<token>`, open until
+    `expires_at` or until the owner revokes it. Only the token's hash finds it; the token is
+    also kept sealed, so the owner's app can show the link again. One active share a shop."""
+
+    __tablename__ = "credit_share"
+    id: Mapped[str] = mapped_column(String, primary_key=True)          # sh-<hex>
+    pharmacy_id: Mapped[str] = mapped_column(ForeignKey("pharmacy.id"), index=True)
+    record_id: Mapped[str] = mapped_column(ForeignKey("credit_record.id"))
+    token_hash: Mapped[str] = mapped_column(String, unique=True)
+    token_enc: Mapped[str]
+    lender_name: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    views: Mapped[int] = mapped_column(Integer, default=0)
+    last_viewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+
+
 class AiUsage(Base):
     """What a shop's AI calls cost, a row per month and component (build plan 4.2, 6.4);
     replaces eval/spend.log for shops. Recorded (replayed) answers cost nothing."""
