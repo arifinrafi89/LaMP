@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres).*
 
 **How we work (since 28 Nov)**
 
@@ -245,7 +245,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 16. [x] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed. · on `main` (PRs #46, #47, #49); Plus's `renews_on` still open
 17. [x] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`. · on `main` (PRs #50, #51)
 18. [x] **I3.4 Tenancy tests for every route.** · on `main` (PR #52)
-19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server.
+19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server. · I4.1's code on `main` (PR #57): the golden tests and the red team run on Postgres in CI; the new chat recordings need the OpenAI key
 20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3).
 
 **Done by people, not code:** I0.6 Farhan's written OK; the video (11.1); submitting (Stage 5).
@@ -351,7 +351,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [ ] **A4.3** Secret scan of the whole history · **[A]**
 - [x] **Y4.1** Settings, Help, report a problem, the SMS phone mock-up · **[Y]** · on `main` (PR #22: Settings, Help, the update gate, the drawn SMS phone)
 - [ ] **Y4.2** Web build on Render, signed APK, integration tests · **[Y]** · the app's client against a local server in CI (PR #56); device tests, the web build and the APK still to do
-- [ ] **I4.1** Eval, red team, golden tests on Postgres · **[I]**
+- [ ] **I4.1** Eval, red team, golden tests on Postgres · **[I]** · code on `main` (PR #57): the golden tests run on Postgres with the server suite, and the red team runs there after it and fails CI if an attack breaks through. Replay reruns on 29 Nov: extraction eval 100%; red team 20 of 20 held, but its 16 chat cases and all 20 intent-eval questions are "not run", because I3.1 changed the chat and the old recordings no longer match. Still to do: `python eval/redteam.py --record` and `python eval/intent_eval.py --record` with the OpenAI key, then commit the results
 - [ ] **I4.2** README declarations · **[I]**
 - [ ] **I4.3** Proposal compiled · **[I]**
 - [ ] **Video recorded** (11.1) · all

@@ -4,7 +4,8 @@ name: server
 #   - the secret scan over the whole history (gitleaks);
 #   - the migrations on Postgres: up to every head, down one on each branch, and up again;
 #   - the whole server suite on Postgres (TEST_DATABASE_URL), in replay and mock mode, so
-#     SKIP LOCKED, the per-shop chain and the tenancy harness run where production does.
+#     SKIP LOCKED, the per-shop chain and the tenancy harness run where production does,
+#     then the red team there too (eval/redteam.py, I4.1);
 #   - the app's own client and parsers against a local server in mock mode (Y4.2).
 
 on:
@@ -96,6 +97,11 @@ jobs:
           alembic upgrade heads
       - name: The server suite on Postgres
         run: pytest -q
+      # I4.1: the red team's attacks on the API, the approval path and photos, on Postgres
+      # (it wipes the test database, so it runs after the suite). It fails if any attack
+      # broke through; chat cases with no recording yet show as "not run".
+      - name: The red team on Postgres (replay)
+        run: python ../eval/redteam.py
 
   app-against-server:
     name: the app against a local server
