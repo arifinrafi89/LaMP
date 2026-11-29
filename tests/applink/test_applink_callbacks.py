@@ -30,6 +30,9 @@ from app.main import app
 
 SECRET = "test-callback-secret-0123456789abcdef"  # test value, 36 characters
 NOW = datetime(2026, 11, 29, 4, 0, 0)
+# The job passes run "later than anything queued": jobs are queued at the real time, so a fixed
+# NOW stops running them once the clock passes it (it did on 29 Nov at 04:00 UTC).
+LATER = datetime(2100, 1, 1)
 
 _URL = os.environ.get("TEST_DATABASE_URL", "sqlite://")
 
@@ -277,7 +280,7 @@ def test_a_family_subscribing_shows_up_in_the_mirror(client, factory):
     mock = client_factory.client_for(None)
     assert mock.subscribe("core", "01912345620").ok
     deliver(client, mock)
-    assert runner.run_due(factory, NOW) == 1
+    assert runner.run_due(factory, LATER) == 1
     row = mirror(factory, "core", mock.address("core", "01912345620"))
     assert row.status == "REGISTERED" and row.frequency == "monthly" and row.owner_id is None
     assert row.last_notified_at is not None
@@ -287,7 +290,7 @@ def test_reg_pending_then_registered(client, factory):
     mock = client_factory.client_for(None)
     assert mock.subscribe("core", "01912345607").get("subscriptionStatus") == "REG_PENDING."
     deliver(client, mock)
-    runner.run_due(factory, NOW)
+    runner.run_due(factory, LATER)
     assert mirror(factory, "core", mock.address("core", "01912345607")).status == "REGISTERED"
 
 
@@ -295,7 +298,7 @@ def test_plus_blocked_after_renewal_fails(client, factory):
     mock = client_factory.client_for(None)
     mock.subscribe("plus", "01912345609")
     deliver(client, mock)
-    assert runner.run_due(factory, NOW) == 2
+    assert runner.run_due(factory, LATER) == 2
     assert mirror(factory, "plus", mock.address("plus", "01912345609")).status == "TEMPORARY_BLOCKED"
 
 
@@ -308,13 +311,13 @@ def test_a_late_older_notification_changes_nothing(client, factory):
     ref = "tel:MASKOUTOFORDER0001"
     post(client, "core", "subscription/notify", _notify(ref, "TEMPORARY_BLOCKED", "20261129100500"))
     post(client, "core", "subscription/notify", _notify(ref, "REGISTERED.", "20261129100000"))
-    runner.run_due(factory, NOW)
+    runner.run_due(factory, LATER)
     assert mirror(factory, "core", ref).status == "TEMPORARY_BLOCKED"
     with factory() as db:
         events = list(db.scalars(select(SubscriptionEvent).order_by(SubscriptionEvent.id)))
     assert [(e.status, e.applied) for e in events] == [("TEMPORARY_BLOCKED", True), ("REGISTERED", False)]
     post(client, "core", "subscription/notify", _notify(ref, "REGISTERED.", "20261129110000"))
-    runner.run_due(factory, NOW)
+    runner.run_due(factory, LATER)
     assert mirror(factory, "core", ref).status == "REGISTERED"
 
 
@@ -322,7 +325,7 @@ def test_an_unknown_status_is_kept_but_not_applied(client, factory):
     ref = "tel:MASKUNKNOWNSTATUS01"
     post(client, "core", "subscription/notify", _notify(ref, "REGISTERED", "20261129100000"))
     post(client, "core", "subscription/notify", _notify(ref, "SOMETHING_NEW", "20261129100500"))
-    runner.run_due(factory, NOW)
+    runner.run_due(factory, LATER)
     assert mirror(factory, "core", ref).status == "REGISTERED"
     with factory() as db:
         assert db.scalar(select(SubscriptionEvent.status).where(SubscriptionEvent.applied.is_(False))) == "SOMETHING_NEW"
@@ -349,7 +352,7 @@ def test_listeners_hear_each_change_once(client, factory):
         for status, stamp in (("REG_PENDING", "20261129100000"), ("REGISTERED", "20261129100100"),
                               ("REGISTERED", "20261129100200"), ("UNREGISTERED", "20261129100300")):
             post(client, "core", "subscription/notify", _notify(ref, status, stamp))
-        runner.run_due(factory, NOW)
+        runner.run_due(factory, LATER)
     finally:
         subscriptions.LISTENERS.remove(listener)
     assert heard == [(ref, None, "REG_PENDING"), (ref, "REG_PENDING", "REGISTERED"),
@@ -367,11 +370,11 @@ def test_plus_unlocks_and_locks_with_the_notifications(client, factory):
         db.commit()
         assert sessions.plan_of(db, owner) == "free"
     post(client, "plus", "subscription/notify", _notify(ref, "REGISTERED", "20261129100000", "plus"))
-    runner.run_due(factory, NOW)
+    runner.run_due(factory, LATER)
     with factory() as db:
         assert sessions.plan_of(db, db.get(m.Owner, owner.id)) == "plus"
     post(client, "plus", "subscription/notify", _notify(ref, "UNREGISTERED", "20261129120000", "plus"))
-    runner.run_due(factory, NOW)
+    runner.run_due(factory, LATER)
     with factory() as db:
         assert sessions.plan_of(db, db.get(m.Owner, owner.id)) == "free"
         assert mirror(factory, "plus", ref).owner_id == owner.id
@@ -380,7 +383,7 @@ def test_plus_unlocks_and_locks_with_the_notifications(client, factory):
 def test_the_other_callbacks_are_noted_until_their_tasks(client, factory):
     for path in ("sms/receive", "sms/report", "caas/notify"):
         post(client, "core", path, bodies()[path])
-    assert runner.run_due(factory, NOW) == 3
+    assert runner.run_due(factory, LATER) == 3
     assert {j.status for j in jobs(factory)} == {"done"}
 
 
