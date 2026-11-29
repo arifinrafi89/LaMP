@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host).*
 
 **How we work (since 28 Nov)**
 
@@ -340,7 +340,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 
 ## Stage 4: test, fix and record
 
-- [ ] **Cross-testing pass** (9.5) and P0/P1 fixes · all
+- [ ] **Cross-testing pass** (9.5) and P0/P1 fixes · all · P0 found and fixed on 29 Nov (PR #60): an app built without `LAMP_API_URL` (CI's APK, any local build) talked to `lamp-api.onrender.com`, which is someone else's service, so sign-in codes and tokens would have gone to a stranger. It now defaults to ours, `lamp-api-k2xf.onrender.com`, and `mobile/test/api_config_test.dart` holds it there. Found at the same time: that Render service still runs the callback stub (`/health` answers, `/api/v1/*` is 404), so the real API isn't deployed yet (A1.4's `render.yaml`, parked)
 - [ ] **A4.1** Production to sandbox; Sentry and UptimeRobot alerts; backup checked · **[A]**
 - [ ] **A4.2** Sandbox checklist run 2 · **[A]**
 - [x] **A4.3** Secret scan of the whole history · **[A]** · on `main` (PR #58). Run on 29 Nov with gitleaks 8.28.0 and `deploy/gitleaks.toml`: all 85 non-merge commits on every branch and tag (`gitleaks git --config deploy/gitleaks.toml --redact --log-opts="--all" .` after `git fetch --prune`), the one merge with its own conflict resolution (53896d9, its `git diff-tree --cc -p` through `gitleaks stdin`), and `main`'s files (`gitleaks dir`, run from the repo root so the allowlists' relative paths match): no leaks. Run it again at Step 3, before the final push
