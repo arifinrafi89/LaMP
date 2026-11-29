@@ -38,7 +38,7 @@ Future<SessionController> signedInSession({bool setupComplete = true, bool hasSh
   return s;
 }
 
-/// Pumps the whole app at a phone's size (360 x 800).
+/// Pumps the whole app at a phone's size (360 x 800), at [pixelRatio] device pixels a point.
 Future<void> pumpLamp(
   WidgetTester tester, {
   required SessionController session,
@@ -53,10 +53,11 @@ Future<void> pumpLamp(
   ShareFile? shareFile,
   OpenLink? open,
   bool updates = false,
+  double pixelRatio = 1.0,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
-  tester.view.physicalSize = const Size(360, 800);
-  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = Size(360 * pixelRatio, 800 * pixelRatio);
+  tester.view.devicePixelRatio = pixelRatio;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(LampApp(

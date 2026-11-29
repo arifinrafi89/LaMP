@@ -1,3 +1,7 @@
 tags:
   server:
     # Needs a running API: LAMP_LIVE_API=http://127.0.0.1:8765/api/v1 (test/server/).
+  screenshots:
+    # The proposal's screenshots (Y3.5, test/screenshots/): pictures, not checks. Run by hand
+    # with --run-skipped; screenshots_test.dart says how.
+    skip: "the proposal's screenshots: run by hand with --run-skipped"

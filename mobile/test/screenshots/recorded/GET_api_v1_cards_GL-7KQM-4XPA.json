@@ -1,0 +1,50 @@
+{
+  "pharmacy_name": "Green Life Pharmacy",
+  "city": "Bogura",
+  "label": "Customer 003",
+  "amount": 6500.0,
+  "since": "2026-09-01",
+  "days_outstanding": 45,
+  "as_of": "2026-10-16",
+  "latest_first_on": "2026-10-30",
+  "options": [
+    {
+      "parts": 1,
+      "part_amount": 6500.0
+    },
+    {
+      "parts": 2,
+      "part_amount": 3250.0
+    },
+    {
+      "parts": 4,
+      "part_amount": 1625.0
+    }
+  ],
+  "plan": {
+    "parts": 4,
+    "first_on": "2026-10-29",
+    "schedule": [
+      {
+        "n": 1,
+        "due_on": "2026-10-29",
+        "amount": 1625.0
+      },
+      {
+        "n": 2,
+        "due_on": "2026-11-05",
+        "amount": 1625.0
+      },
+      {
+        "n": 3,
+        "due_on": "2026-11-12",
+        "amount": 1625.0
+      },
+      {
+        "n": 4,
+        "due_on": "2026-11-19",
+        "amount": 1625.0
+      }
+    ]
+  }
+}

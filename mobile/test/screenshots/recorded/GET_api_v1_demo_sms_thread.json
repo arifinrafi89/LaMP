@@ -1,0 +1,29 @@
+{
+  "messages": [
+    {
+      "direction": "in",
+      "text": "LAMP GL7KQM4XPA",
+      "at": "2026-11-29T15:51:36Z"
+    },
+    {
+      "direction": "out",
+      "text": "Green Life Pharmacy: বাকি ৳৬,৫০০ (কার্ড GL-7KQM-4XPA)। বাকি জানতে 21213-এ LAMP পাঠান। বন্ধ: LAMP STOP",
+      "at": "2026-11-29T15:51:36Z"
+    },
+    {
+      "direction": "out",
+      "text": "Green Life Pharmacy: ৪টি সাপ্তাহিক কিস্তি, প্রতিটি ৳১,৬২৫, প্রথমটি ২৯ অক্টোবর। প্রতিটির ২ দিন আগে আমরা জানাব।",
+      "at": "2026-11-29T15:51:37Z"
+    },
+    {
+      "direction": "in",
+      "text": "LAMP",
+      "at": "2026-11-29T15:51:37Z"
+    },
+    {
+      "direction": "out",
+      "text": "Green Life Pharmacy: আপনার বাকি ৳৬,৫০০। পরের কিস্তি ২৯ অক্টোবর-এ ৳১,৬২৫।",
+      "at": "2026-11-29T15:51:37Z"
+    }
+  ]
+}

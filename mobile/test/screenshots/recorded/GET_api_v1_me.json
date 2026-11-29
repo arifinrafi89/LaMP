@@ -1,0 +1,26 @@
+{
+  "owner": {
+    "id": "ab78ec09-52c5-466f-9149-d616809e07ed",
+    "phone_masked": "Demo shop",
+    "language": "en"
+  },
+  "pharmacy": {
+    "id": "green-life",
+    "name": "Green Life Pharmacy",
+    "setup_complete": true
+  },
+  "plan": "plus",
+  "plus_status": "ACTIVE",
+  "entitlements": {
+    "cash": true,
+    "plan": true,
+    "approvals": true,
+    "ask": true,
+    "scans_left": null
+  },
+  "demo_tools": true,
+  "family_join_routes": [
+    "text"
+  ],
+  "consents_needed": []
+}

@@ -1,0 +1,111 @@
+{
+  "id": "cap-465c638d815a",
+  "kind": "invoice",
+  "status": "needs_review",
+  "image_url": null,
+  "extraction": {
+    "kind": "invoice",
+    "invoice": {
+      "supplier_name": "Supplier D",
+      "invoice_no": "D-2250",
+      "invoice_date": "2026-09-26",
+      "due_date": "2026-10-17",
+      "total": 21760.0,
+      "lines": [
+        {
+          "product": "Iron + folic acid, box of 100",
+          "strength": null,
+          "pack": null,
+          "batch_no": "IR2501",
+          "expiry_date": "2027-12-31",
+          "qty": 20,
+          "unit_cost": 160.0,
+          "line_total": 3200.0
+        },
+        {
+          "product": "Oral saline, box of 25",
+          "strength": null,
+          "pack": null,
+          "batch_no": "OR2537",
+          "expiry_date": "2027-08-31",
+          "qty": 20,
+          "unit_cost": 300.0,
+          "line_total": 6000.0
+        },
+        {
+          "product": "Azithromycin 500 mg, box of 6",
+          "strength": null,
+          "pack": null,
+          "batch_no": "AZ2605",
+          "expiry_date": "2027-04-30",
+          "qty": 3,
+          "unit_cost": 230.0,
+          "line_total": 690.0
+        },
+        {
+          "product": "Ibuprofen 400 mg, box of 100",
+          "strength": null,
+          "pack": null,
+          "batch_no": "IB2541",
+          "expiry_date": "2029-03-31",
+          "qty": 24,
+          "unit_cost": 280.0,
+          "line_total": 6720.0
+        },
+        {
+          "product": "Montelukast 10 mg, box of 30",
+          "strength": null,
+          "pack": null,
+          "batch_no": "MO2545",
+          "expiry_date": "2027-12-31",
+          "qty": 5,
+          "unit_cost": 470.0,
+          "line_total": 2350.0
+        },
+        {
+          "product": "Calcium 500 mg, box of 60",
+          "strength": null,
+          "pack": null,
+          "batch_no": "CA2582",
+          "expiry_date": "2028-09-30",
+          "qty": 8,
+          "unit_cost": 350.0,
+          "line_total": 2800.0
+        }
+      ]
+    },
+    "sales_page": null,
+    "field_confidence": {},
+    "checks": [
+      {
+        "name": "Line totals",
+        "passed": true,
+        "detail": "Each line's quantity × price matches its line total."
+      },
+      {
+        "name": "Invoice total",
+        "passed": true,
+        "detail": "Lines add up to BDT 21,760, matching the invoice total."
+      },
+      {
+        "name": "Dates",
+        "passed": true,
+        "detail": "Expiry dates are after the invoice date, and the due date is not before it."
+      },
+      {
+        "name": "Amounts",
+        "passed": true,
+        "detail": "Quantities and prices are positive and in a normal range."
+      },
+      {
+        "name": "Missing",
+        "passed": true,
+        "detail": "Every field LaMP needs was read."
+      }
+    ],
+    "suspicious_text": [],
+    "model": "gpt-6-luna",
+    "prompt_version": "extraction_v1",
+    "mode": "replay"
+  }
+}
