@@ -115,14 +115,23 @@ def load_seed(db: Session, with_demo_captures: bool = False, path: Path | None =
               shift_weeks: int = 0) -> str:
     """Wipe every table and load the seed pharmacy. Returns the pharmacy id.
 
-    Only for tests, a fresh database and the demo reset while Green Life is the only shop:
-    it empties every table. Re-seeding the demo shop alone, next to real shops, comes with
+    Only for tests and the demo reset while Green Life is the only shop: it empties every
+    table. A fresh database gets the demo shop from `add_demo_shop`, which wipes nothing. Re-seeding the demo shop alone, next to real shops, comes with
     the nightly demo reseed job (build plan 0.6).
 
     `shift_weeks` moves every date in the seed (as_of_date too) by whole weeks, so the demo
     shop can sit near today: `load_seed(db, shift_weeks=weeks_towards(dhaka_today()))`."""
     m.Base.metadata.drop_all(db.get_bind())
     m.Base.metadata.create_all(db.get_bind())
+    return add_demo_shop(db, with_demo_captures, path, shift_weeks)
+
+
+def add_demo_shop(db: Session, with_demo_captures: bool = False, path: Path | None = None,
+                  shift_weeks: int = 0) -> str:
+    """The seed's demo shop, added to a database that doesn't have it, wiping nothing. The
+    server's first start on a fresh, migrated database uses this: `load_seed`'s wipe would run
+    on a second connection while the caller's session still holds a read lock, and on
+    PostgreSQL the DROP waits on it for ever. Returns the pharmacy id. Commits."""
     seed = _read(path or SEED_DIR / "green_life.json", shift_weeks)
     p = seed["pharmacy"]
     pid = p["id"]

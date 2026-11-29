@@ -18,7 +18,7 @@ from app.api import lender_page, problems
 from app.api.routes import router
 from app.config import registry_secret, settings
 from app.db.models import Pharmacy
-from app.db.seed import load_seed
+from app.db.seed import add_demo_shop
 from app.db.session import SessionLocal, engine, get_db
 from app.engines import logbus, mailer
 
@@ -32,7 +32,7 @@ def _seed_if_empty() -> None:
         raise RuntimeError("The database has no tables. Run `alembic upgrade heads` from backend/ first.")
     with SessionLocal() as db:
         if db.scalar(select(func.count()).select_from(Pharmacy)) == 0:
-            load_seed(db, with_demo_captures=settings.demo_reset_with_captures)
+            add_demo_shop(db, with_demo_captures=settings.demo_reset_with_captures)
 
 
 @asynccontextmanager
