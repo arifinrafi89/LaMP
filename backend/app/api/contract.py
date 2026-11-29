@@ -7,7 +7,7 @@ whole Phase 1 contract from today and Ayon can run a mock of it:
 Until a route is built it answers 501 with code `not_built`. Building a route means writing
 it in its own module and deleting its line here; a test fails if both exist.
 
-Lines marked "A" (sign-in, /legal, /me/consents, /plus/otp, /demo) are served by the auth and
+Lines marked "A" (sign-in, /legal, /me/consents, /demo) are served by the auth and
 applink packages; each stub steps aside on its own once a real route is mounted.
 """
 
@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 from app.schemas.product import (
     AppConfigOut, ConsentsIn, DeleteIn,
     DeleteOut, DemoSignInIn, DeviceOut, ExportOut, ExportStarted, LegalOut,
-    OtpChallengeOut, OtpRequestIn, OtpVerifyIn, PlusOtpIn, PlusOut, PlusSubscribeIn, Problem, RefreshIn,
+    OtpChallengeOut, OtpRequestIn, OtpVerifyIn, Problem, RefreshIn,
     SignedInOut, SupportReportIn, SupportReportOut, TelemetryIn, TokenPairOut, UsageOut,
 )
 
@@ -46,11 +46,6 @@ ROUTES: list[tuple[str, str, Any, Any, int, str]] = [
     ("POST", "/me/delete", DeleteIn, DeleteOut, 202, "I"),
     # Daily screens
     ("GET", f"{P}/usage", None, UsageOut, 200, "I"),
-    # LaMP Plus
-    ("GET", f"{P}/plus", None, PlusOut, 200, "I"),
-    ("POST", f"{P}/plus/subscribe", PlusSubscribeIn, PlusOut, 202, "I"),
-    ("POST", f"{P}/plus/otp", PlusOtpIn, PlusOut, 200, "I"),
-    ("POST", f"{P}/plus/cancel", None, PlusOut, 200, "I"),
     # Support and versions
     ("GET", "/app/config", None, AppConfigOut, 200, "I"),
     ("POST", "/support/reports", SupportReportIn, SupportReportOut, 201, "I"),

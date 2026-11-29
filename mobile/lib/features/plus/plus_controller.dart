@@ -7,8 +7,9 @@ import '../../core/offline/cached_read.dart';
 /// The price the owner agrees to, as the consent records it (plan 3.3).
 const plusPriceText = 'BDT 50 a month + VAT';
 
-/// The version of the consent words on the Plus screen.
-const plusConsentVersion = 'plus_v1';
+/// The version of the consent words on the Plus screen: the server's
+/// `legal.PLUS_WORDING`, or it refuses the consent.
+const plusConsentVersion = 'plus-2026-11-28';
 
 /// Where the owner's LaMP Plus stands (plan 3.3).
 enum PlusStatus {

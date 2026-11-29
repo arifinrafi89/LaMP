@@ -39,6 +39,15 @@ def to_out(a: m.Action) -> ActionOut:
 
 
 PIN_KINDS = {"loan_application"}  # Tier 3: money from a lender
+# Retired for real shops (build plan 2.2, I3.3): LaMP doesn't apply for loans. The funding plan
+# still shows a loan with its cost, and the owner can share the credit record with a lender.
+# LaMP.ai's simulated lenders keep them with DEV_MODE, for the demo and its tests.
+RETIRED_KINDS = {"loan_application"}
+RETIRED_DETAIL = "LaMP doesn't apply for loans. Share your credit record with a lender instead (Credit record page)."
+
+
+def retired(kind: str) -> bool:
+    return kind in RETIRED_KINDS and not settings.dev_mode
 
 
 def requires_pin(kind: str) -> bool:
@@ -76,6 +85,8 @@ def propose_action(db: Session, pid: str, proposal: ActionProposal, proposed_by:
         raise HTTPException(422, "Only the owner or LaMP can suggest a step.")
     from .policy import check_borrowing_ceiling, check_can_propose
 
+    if retired(proposal.kind):
+        raise HTTPException(422, RETIRED_DETAIL)
     check_can_propose(db, pid, proposed_by)
     _check_payload(proposal)
     check_borrowing_ceiling(db, pid, proposal.kind, proposal.payload)
@@ -189,17 +200,39 @@ def _return_claim(db: Session, pid: str, a: m.Action) -> dict:
             "summary": f"Return sent. Your next bills should be BDT {credit:,.0f} lower."}
 
 
+_BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+
+
+def extension_texts(shop: m.Pharmacy, order: m.PlannedOrder, amount: float) -> tuple[str, str]:
+    """The request for more days, in English and Bangla, for the owner to send the supplier
+    from their own phone (plan 2.2, I3.3): LaMP never messages a supplier itself. Only the
+    shop, the order and the amount: nothing about the shop's customers."""
+    new_due = order.due_date + timedelta(days=EXTENSION_DAYS)
+    en = (f"Hello {order.supplier.name}, this is {shop.name}. Could we pay BDT {amount:,.0f} of order "
+          f"{order.ref} {EXTENSION_DAYS} days later, on {new_due.day} {new_due:%b}, instead of "
+          f"{order.due_date.day} {order.due_date:%b}? Thank you.")
+    bn_amount, bn_days = f"{amount:,.0f}".translate(_BN_DIGITS), str(EXTENSION_DAYS).translate(_BN_DIGITS)
+    bn_new = f"{new_due:%d/%m}".translate(_BN_DIGITS)
+    bn = (f"আসসালামু আলাইকুম {order.supplier.name}, আমি {shop.name} থেকে বলছি। অর্ডার {order.ref}-এর "
+          f"৳{bn_amount} কি {bn_days} দিন পরে, {bn_new} তারিখে দিতে পারি? ধন্যবাদ।")
+    return en, bn
+
+
 def _extension_request(db: Session, pid: str, a: m.Action) -> dict:
-    """Send the request (sandbox). The supplier's answer arrives later via
-    POST /dev/simulate/supplier-reply."""
+    """The request is ready for the owner to send from their own phone (`share_text_en`,
+    `share_text_bn`, `supplier_phone`). The supplier's answer is recorded later (in the demo,
+    POST /dev/simulate/supplier-reply); the follow-up deadline starts now."""
     order = _order(db, pid, a.payload)
+    amount = min(float(a.payload.get("amount") or order.total), order.total)
+    en, bn = extension_texts(get_pharmacy(db, pid), order, amount)
     log("T2", "SUPPLIERS", "extension_requested", db, supplier=order.supplier.name, order=order.id,
         days=EXTENSION_DAYS, amount=a.payload.get("amount"))
     from .followups import create_for_extension
 
     create_for_extension(db, pid, a)
-    return {"status": "awaiting_supplier", "order_id": order.id,
-            "summary": f"Request sent. Waiting for {order.supplier.name}."}
+    return {"status": "awaiting_supplier", "order_id": order.id, "share_text_en": en, "share_text_bn": bn,
+            "supplier_phone": order.supplier.phone,
+            "summary": f"Request ready. Send it to {order.supplier.name}, then note their answer."}
 
 
 def supplier_reply(db: Session, aid: str, outcome: str | bool) -> ActionOut:
@@ -241,6 +274,8 @@ def _loan_application(db: Session, pid: str, a: m.Action) -> dict:
     Financed receivables: payload.invoice_nos (unpaid invoices) if given, else the
     planned order the money is for (committed by order ref, total and due date).
     """
+    if retired(a.kind):
+        raise _Failed("retired", RETIRED_DETAIL)
     lender_id = a.payload.get("lender_id", "wallet-lender")
     product_key = a.payload.get("product_key", "wallet_loan")
     product = db.scalar(select(m.LenderProduct).where(m.LenderProduct.lender_id == lender_id,

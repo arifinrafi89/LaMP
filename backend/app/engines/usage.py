@@ -6,8 +6,9 @@
 - **AI spend:** every live model call a shop's request makes goes into `ai_usage` (one row
   per shop, month and component). Replayed answers cost nothing.
 
-The per-shop USD budgets in 6.4 are enforced with the chat (I3.1); for scans, the monthly
-count is the cap.
+- **Ask's allowance (I3.1):** LaMP Plus gives USD 0.10 of Ask a Dhaka month (plan 6.4); the
+  demo and team-test shops have no monthly cap. LLM_DAILY_BUDGET_USD stays the global daily
+  breaker on every live call. For scans, the monthly count is the cap.
 """
 from datetime import date, datetime, timezone
 
@@ -20,6 +21,7 @@ from .common import DHAKA
 
 FREE_SCANS = 10
 PLUS_SCANS = 300
+PLUS_ASK_USD = 0.10      # a Dhaka month of Ask on LaMP Plus (plan 6.4)
 UNCOUNTED_KINDS = frozenset({"demo", "team_test"})
 
 
@@ -69,3 +71,13 @@ def record_ai(db: Session, pid: str, component: str, calls: int, in_tokens: int,
     row.out_tokens += out_tokens
     row.cost_usd = round(row.cost_usd + usd, 6)
     db.flush()
+
+
+def ask_allowance_usd(ph: m.Pharmacy) -> float | None:
+    """What a month of Ask may cost this shop; None: no monthly cap (demo and team-test)."""
+    return None if (ph.kind or "real") in UNCOUNTED_KINDS else PLUS_ASK_USD
+
+
+def spent_usd(db: Session, pid: str, component: str, now: datetime | None = None) -> float:
+    return db.scalar(select(m.AiUsage.cost_usd).where(m.AiUsage.pharmacy_id == pid, m.AiUsage.month == month_of(now),
+                                                      m.AiUsage.component == component)) or 0.0

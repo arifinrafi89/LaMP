@@ -21,8 +21,12 @@ ours, no Applink rule leaks out. Built so far:
     submit_charge_otp(db, pid, charge_id, otp)    -> ChargeOut dict
     get_charge(db, pid, charge_id)                -> ChargeOut dict
     credit_record_paid(db, pid)                   -> bool
+    paid_credit_charge(db, pid)                   -> the PAID charge's id, or None
 
-The credit record's preview, PDF and shares (I3.2) and LaMP Plus (A3.2) come next.
+    plus_status(db, owner_id)                     -> NONE | OTP_SENT | PENDING | ACTIVE | BLOCKED | STOPPED
+    start_plus(db, owner, shop, price_text, wording_version) -> PlusOut dict   the code on the Plus app
+    submit_plus_otp(db, owner, shop, otp)         -> PlusOut dict
+    stop_plus(db, owner, shop)                    -> PlusOut dict
 """
 from datetime import date
 
@@ -30,7 +34,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.problems import ApiProblem
-from app.applink import caas, callbacks, codes, sms, tel
+from app.applink import caas, callbacks, codes, plus, sms, tel
 from app.applink.client.factory import client_for
 from app.applink.config import get_settings
 from app.applink.family import join
@@ -255,3 +259,23 @@ def paid_credit_charge(db: Session, pid: str) -> str | None:
     """The id of the shop's PAID credit-record charge, or None while it isn't bought."""
     c = caas.latest(db, pid)
     return c.id if caas.is_paid(c) else None
+
+
+def plus_status(db: Session, owner_id: str) -> str:
+    return plus.status_of(db, owner_id)
+
+
+def plus_view(db: Session, owner_id: str) -> dict:
+    return plus.view(db, owner_id)
+
+
+def start_plus(db: Session, owner, shop, price_text: str, wording_version: str) -> dict:
+    return plus.start(db, owner, shop, price_text, wording_version)
+
+
+def submit_plus_otp(db: Session, owner, shop, code: str) -> dict:
+    return plus.confirm(db, owner, shop, code)
+
+
+def stop_plus(db: Session, owner, shop) -> dict:
+    return plus.cancel(db, owner, shop)
