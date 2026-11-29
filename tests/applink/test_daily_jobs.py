@@ -3,7 +3,7 @@ the families' reminders two days before a plan part is due. Green Life is made a
 here, with an owner who signed in on the core app; the mock takes every SMS.
 """
 import os
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import create_engine, select
@@ -73,8 +73,8 @@ def family_on(db, code: str, number: str = "01912345651") -> FamilyContact:
 
 
 def test_both_run_at_their_dhaka_time():
-    times = {d.kind: d.at.isoformat(timespec="minutes") for d in scheduler.SCHEDULE}
-    assert times["brief.morning"] == "08:00" and times["family.reminders"] == "10:00"
+    times = {d.kind: d.at.isoformat(timespec="minutes") for d in scheduler.SCHEDULE if hasattr(d, "at")}
+    assert (times["brief.morning"], times["family.reminders"], times["applink.reconcile"]) == ("08:00", "10:00", "02:00")
 
 
 # --- The 8 AM brief --------------------------------------------------------------------------------
@@ -166,3 +166,90 @@ def test_no_reminder_when_it_doesnt_apply(factory, change):
         db.commit()
     run(factory)
     assert texts() == []
+
+
+# --- Stuck charges -------------------------------------------------------------------------------------
+
+def _charge(db, status: str, minutes_ago: int) -> str:
+    from app.applink.models import Charge
+
+    at = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0) - timedelta(minutes=minutes_ago)
+    c = Charge(id=f"chg-{status.lower()}", pharmacy_id=PID, owner_id=signin.shop_owner(db, PID).id,
+               product="credit_record", amount=10, external_trx_id=f"LMP-TEST-{status}", status=status,
+               otp_attempts=0, otp_sent_at=at, created_at=at, updated_at=at)
+    db.add(c)
+    db.commit()
+    return c.id
+
+
+def test_the_sweep_expires_old_codes_and_alerts_once_on_a_stuck_charge(factory):
+    from app.applink.models import Charge
+
+    with factory() as db:
+        code, stuck, fresh = _charge(db, "OTP_SENT", 11), _charge(db, "AWAIT_RESULT", 31), _charge(db, "UNKNOWN", 5)
+        daily.charge_sweep(db, {})
+        daily.charge_sweep(db, {})
+        db.commit()
+        assert db.get(Charge, code).status == "EXPIRED"
+        assert db.get(Charge, stuck).status == "AWAIT_RESULT" and db.get(Charge, stuck).alerted_at is not None
+        assert db.get(Charge, fresh).alerted_at is None
+        alerts = db.scalars(select(m.AuditLog).where(m.AuditLog.event == "charge_unsettled")).all()
+        assert len(alerts) == 1
+
+
+def test_the_sweep_runs_every_5_minutes():
+    (sweep,) = [d for d in scheduler.SCHEDULE if d.kind == "caas.sweep"]
+    assert sweep.minutes == 5
+
+
+# --- The nightly reconcile ---------------------------------------------------------------------------
+
+def _mirrored(db, number: str, status: str = "REGISTERED", confirmed_days_ago: int | None = None):
+    from app.applink.models import Subscriber
+
+    ref = mock().address("core", number)
+    now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+    row = Subscriber(app="core", subscriber_ref=ref, status=status, created_at=now, updated_at=now,
+                     last_confirmed_at=None if confirmed_days_ago is None else now - timedelta(days=confirmed_days_ago))
+    db.add(row)
+    db.commit()
+    return row
+
+
+def charging_calls() -> list[dict]:
+    return [body for _, path, body in mock().sent if path == "/subscription/getSubscriberChargingInfo"]
+
+
+def test_reconcile_applies_what_banglalink_says(factory):
+    from app.applink import subscriptions
+    from app.applink.models import Subscriber
+
+    heard = []
+    subscriptions.on_change(lambda db, row, old, new: heard.append((old, new)))
+    try:
+        with factory() as db:
+            gone = _mirrored(db, "01912345660")          # the mock never heard of it: UNREGISTERED
+            mock().subscribe("core", "01912345661")
+            mock().drain()
+            kept = _mirrored(db, "01912345661")          # REGISTERED at Banglalink too
+            recent = _mirrored(db, "01912345662", confirmed_days_ago=1)
+            daily.reconcile(db, {"on": TODAY.isoformat()})
+            db.commit()
+            assert db.get(Subscriber, gone.id).status == "UNREGISTERED"
+            assert db.get(Subscriber, kept.id).status == "REGISTERED"
+            assert db.get(Subscriber, kept.id).last_confirmed_at is not None
+            assert db.get(Subscriber, recent.id).status == "REGISTERED"  # confirmed yesterday: not asked
+            asked = {ref for body in charging_calls() for ref in body["subscriberIds"]}
+            assert recent.subscriber_ref not in asked
+    finally:
+        subscriptions.LISTENERS.pop()
+    assert heard == [("REGISTERED", "UNREGISTERED")]
+
+
+def test_reconcile_asks_10_at_a_time(factory):
+    with factory() as db:
+        for i in range(12):
+            _mirrored(db, f"019123457{i:02d}")
+        daily.reconcile(db, {"on": TODAY.isoformat()})
+        db.commit()
+    assert [len(b["subscriberIds"]) for b in charging_calls()] == [10, 2]

@@ -241,6 +241,18 @@ def caas_notify(db: Session, payload: dict) -> None:
     on_notification(db, payload["app"], callbacks.opened(payload))
 
 
+def sweep(db: Session, now: datetime | None = None) -> int:
+    """Every few minutes (A3.3): a code nobody typed expires after 10 minutes, and a charge with
+    no charging notification for 30 minutes alerts the team once, even when no app is polling.
+    Returns how many charges it looked at."""
+    now = now or _now()
+    stuck = list(db.scalars(select(Charge).where(Charge.status.in_(("OTP_SENT", "AWAIT_RESULT", "UNKNOWN")))))
+    for c in stuck:
+        logbus.set_shop(db, c.pharmacy_id)
+        _expire_if_stale(db, c, now)
+    return len(stuck)
+
+
 def is_paid(c: Charge | None) -> bool:
     return c is not None and c.status == "PAID"
 
