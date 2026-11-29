@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image).*
 
 **How we work (since 28 Nov)**
 
@@ -294,7 +294,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **A1.1** Applink config, phone helpers, status-code table, client and mock · **[A]** · on `main` (PRs #11 and #12)
 - [x] **A1.2** `auth/`: OTP sign-in, tokens, refresh, devices, rate limits · **[A]** · on `main` (28 Nov)
 - [x] **A1.3** `jobs/`: table, runner inside the web service, scheduler, tick endpoint · **[A]** · on `main` (PR #30)
-- [ ] **A1.4** `render.yaml`, `backup.yml`, `tick.yml`, `server.yml` · **[A]** · `server.yml` on `main`: the secret scan (PR #14), the migration check and the server suite on Postgres (PR #31); `render.yaml` and `tick.yml` are parked (website settings), `backup.yml` waits for its secrets
+- [ ] **A1.4** `render.yaml`, `backup.yml`, `tick.yml`, `server.yml` · **[A]** · `server.yml` on `main`: the secret scan (PR #14), the migration check and the server suite on Postgres (PR #31), and the Render image (PR #63). `render.yaml` and `deploy/api.Dockerfile` on `main` (PR #63): the image builds from the repo root, and CI starts it as production does on an empty Postgres (`deploy/smoke-image.sh`). **Not deployed yet:** Render's `lamp-api` still runs the callback stub; switching it is a dashboard job for whoever has the Render login, about 15 minutes, in `deploy/RENDER.md`. `tick.yml` and `backup.yml` still wait for their GitHub secrets; the job loop inside the service runs the jobs without them
 - [x] **Y1.1** App shell: go_router, theme, ARB en and bn, digits, `ApiClient` · **[Y]** · on `main`
 - [x] **Y1.2** Welcome, number, code, token store (app side; server sign-in is A1.2) · **[Y]** · on `main`
 - [x] **Y1.3** Today · **[Y]** · on `main` (PR #1)

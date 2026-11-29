@@ -6,7 +6,8 @@ name: server
 #   - the whole server suite on Postgres (TEST_DATABASE_URL), in replay and mock mode, so
 #     SKIP LOCKED, the per-shop chain and the tenancy harness run where production does,
 #     then the red team there too (eval/redteam.py, I4.1);
-#   - the app's own client and parsers against a local server in mock mode (Y4.2).
+#   - the app's own client and parsers against a local server in mock mode (Y4.2);
+#   - the Render image, started as production does on an empty PostgreSQL (A1.4).
 
 on:
   pull_request:
@@ -144,3 +145,30 @@ jobs:
       - name: The server's log, if it failed
         if: failure()
         run: tail -100 /tmp/server.log
+
+  render-image:
+    name: the Render image
+    # A1.4 (plan 10.1, 10.3): the image Render builds (deploy/api.Dockerfile, from the repo root)
+    # starts as production does, on an empty PostgreSQL: the migrations, /ready, the judges' demo
+    # sign-in, no demo controls, and no secret in the logs (deploy/smoke-image.sh).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: lamp
+          POSTGRES_PASSWORD: lamp
+          POSTGRES_DB: lamp_smoke
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lamp"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build it as Render does
+        run: docker build -f deploy/api.Dockerfile -t lamp-api-render .
+      - name: Start it as production does, and check it
+        run: deploy/smoke-image.sh lamp-api-render postgresql://lamp:lamp@localhost:5432/lamp_smoke
