@@ -299,6 +299,36 @@ class CreditShare(Base):
     last_viewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
 
 
+class SupportReport(Base):
+    """A problem the owner reported from Help (build plan 2.2, 13.5). The shop and owner are
+    set when the report came with a sign-in. The message is kept for the team, never logged."""
+
+    __tablename__ = "support_report"
+    id: Mapped[str] = mapped_column(String, primary_key=True)          # rep-<hex>
+    pharmacy_id: Mapped[str | None] = mapped_column(ForeignKey("pharmacy.id"), nullable=True, index=True)
+    owner_id: Mapped[str | None] = mapped_column(ForeignKey("owner.id"), nullable=True)
+    category: Mapped[str]
+    message: Mapped[str]
+    screen: Mapped[str | None] = mapped_column(String, nullable=True)
+    app_version: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String, default="open")
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class TelemetryDaily(Base):
+    """How often a screen or an action was used, a count per day (build plan 4.2). Only the
+    event's name, its screen, the app version, the day and the count: no shop, no person."""
+
+    __tablename__ = "telemetry_daily"
+    __table_args__ = (UniqueConstraint("day", "name", "screen", "app_version", name="uq_telemetry_daily"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    day: Mapped[date] = mapped_column(Date)
+    name: Mapped[str]
+    screen: Mapped[str]               # "" when the event had none
+    app_version: Mapped[str]          # "" when the app didn't say
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class AiUsage(Base):
     """What a shop's AI calls cost, a row per month and component (build plan 4.2, 6.4);
     replaces eval/spend.log for shops. Recorded (replayed) answers cost nothing."""

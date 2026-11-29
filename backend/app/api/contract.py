@@ -19,10 +19,10 @@ from fastapi import APIRouter, Body, Path
 from fastapi.responses import JSONResponse
 
 from app.schemas.product import (
-    AppConfigOut, ConsentsIn, DeleteIn,
+    ConsentsIn, DeleteIn,
     DeleteOut, DemoSignInIn, DeviceOut, ExportOut, ExportStarted, LegalOut,
     OtpChallengeOut, OtpRequestIn, OtpVerifyIn, Problem, RefreshIn,
-    SignedInOut, SupportReportIn, SupportReportOut, TelemetryIn, TokenPairOut, UsageOut,
+    SignedInOut, TokenPairOut,
 )
 
 P = "/pharmacies/{pid}"
@@ -44,12 +44,6 @@ ROUTES: list[tuple[str, str, Any, Any, int, str]] = [
     ("POST", "/me/export", None, ExportStarted, 202, "I"),
     ("GET", "/me/export/{export_id}", None, ExportOut, 200, "I"),
     ("POST", "/me/delete", DeleteIn, DeleteOut, 202, "I"),
-    # Daily screens
-    ("GET", f"{P}/usage", None, UsageOut, 200, "I"),
-    # Support and versions
-    ("GET", "/app/config", None, AppConfigOut, 200, "I"),
-    ("POST", "/support/reports", SupportReportIn, SupportReportOut, 201, "I"),
-    ("POST", "/telemetry/events", TelemetryIn, None, 204, "I"),
 ]
 
 _ERRORS = {code: {"model": Problem} for code in (401, 403, 404, 422, 429, 501)}
