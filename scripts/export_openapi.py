@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 _tmp = Path(tempfile.mkdtemp()) / "contracts.db"
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp.as_posix()}"
+# Before the app is imported: the demo controls and simulated lenders are mounted only with
+# DEV_MODE (I3.3), and the contract describes them too.
+os.environ["DEV_MODE"] = "true"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -28,9 +31,6 @@ def write(path: Path, data) -> None:
 
 def main() -> None:
     write(ROOT / "contracts" / "openapi.json", app.openapi())
-    os.environ["DEV_MODE"] = "true"
-    from app.config import settings
-    settings.dev_mode = True
     c = TestClient(app)
     p = "/api/v1/pharmacies/green-life"
     lender = {"X-Lender-Key": "wallet-lender-demo-key"}
