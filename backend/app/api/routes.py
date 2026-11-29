@@ -71,7 +71,7 @@ from app.auth import sessions
 
 from . import examples as ex
 from . import idempotency
-from . import credit_record, customers, me, money, setup, shop
+from . import credit_record, customers, me, money, plus, setup, shop
 from .deps import Caller, dev_only, require_lender, require_owner
 
 router = APIRouter()   # public: health, owner unlock, lender catalogue
@@ -601,7 +601,8 @@ owner.include_router(shop.router)           # PATCH /pharmacies/{pid}, setup/com
 owner.include_router(setup.router)          # suppliers, opening, stock batches, expenses
 owner.include_router(money.router)          # /today, payments, sales days
 owner.include_router(customers.router)      # customers: list, add, sales, payments, plan
-owner.include_router(credit_record.router)  # the credit record's BDT 10 purchase (A3.1)
+owner.include_router(credit_record.router)  # the credit record: BDT 10, PDF, shares (A3.1, I3.2)
+owner.include_router(plus.router)           # LaMP Plus: consent, the Plus app's code, cancel (A3.2)
 
 router.include_router(owner, dependencies=[Depends(require_owner)])
 router.include_router(lender, dependencies=[Depends(require_lender)])

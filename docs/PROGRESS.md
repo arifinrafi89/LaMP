@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record's preview, PDF, shares and lender page; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -25,7 +25,8 @@
 - **Open PRs (29 Nov):**
   - **#40 `ayon/fix-callback-test-clock`: merge it first.** `main` went red at 29 Nov 04:00 UTC. `tests/applink/test_applink_callbacks.py` ran its job passes at a fixed `NOW` of that time, and jobs are queued at the real time, so 8 tests stopped finding them. The passes now run at 2100-01-01. Test-only.
   - **#41 `ayon/I3.2-credit-record`** carries the same commit, so its CI is green on its own. Merge #40 first; #41 then merges without conflicts.
-- **Next for whoever picks up: flow step 14,** A3.2 + I3.1 (LaMP Plus and Ask). The `/plus*` stubs are still in `contract.py`.
+  - **#42 `ayon/A3.2-plus`** (flow step 14, part 1) is stacked on #41, with #41's branch as its base. Merge it after #41; GitHub moves its base to `main` when #41's branch is deleted.
+- **Next for whoever picks up: flow step 14, part 2, I3.1 (Ask):** chat with `pid` from the session, the Plus gate, the per-shop AI budget, new recordings, red-team cases. **The server-side Plus gate isn't built yet:** decide which routes return 403 `plus_required` (Cash, Plan, Approvals, Ask, per plan 2.2), and whether demo and team-test shops count as Plus. Today every test uses the demo shop, so gating it breaks them.
 - **Safe retries on the money POSTs, PR #39** (plan 2.1, not a flow step of its own): customer cards, sales and payments; supplier payments; sales days; suppliers, opening cash, stock and expenses; and capture confirm all take the app's `Idempotency-Key`. A retry with the same key and body records nothing twice and gets the first answer; another body or route with that key gets 422; a refused request isn't remembered. In a new money route, wrap the work: `idempotency.once(db, pid, idempotency_key, route, body, work)`, with `idempotency_key: str | None = idempotency.header()`.
 - **Only a person can do these:** the 10-minute app check for MP3 (Flutter 3.50.1 needed), and everything parked on website dashboards.
 - **Earlier, 28 Nov:** Ishmam's setup was merged (Alembic with `core` and `applink` branches, the `owner` table and shop kinds, contract v1, real Dhaka dates, the job stubs), then flow steps 1–3.
@@ -123,6 +124,12 @@
   - **`/r/{token}` and `/r/{token}/pdf`** (hidden from the OpenAPI schema; tenancy class `share`): no sign-in; an unknown, expired or revoked link gets the same 404 page. Each view adds 1 to `views` and writes `credit_record_viewed` to the owner's History. The page is `no-store`, `noindex`, `no-referrer`, with a strict CSP (not on the PDF, since a CSP breaks PDF viewers), and escapes everything the owner typed.
   - **Privacy:** the record holds only the shop's payments to its suppliers (bill number, supplier, due, paid, on time, confirmed). Tests check the PDF has no card codes and no customer labels.
   - **Known gap:** the PDF uses fpdf2's core fonts (Latin-1), so a shop or supplier name written in Bangla shows as "(name in Bangla)". The web page shows it as typed. A Bangla font needs text shaping (`uharfbuzz`); that's Phase 2.
+- **A3.2 LaMP Plus (flow step 14, part 1), PR #42:** `app/applink/plus.py`; routes in `api/plus.py`; `services.plus_status`, `plus_view`, `start_plus`, `submit_plus_otp`, `stop_plus`.
+  - `POST /plus/subscribe {consent: {price_text, wording_version}}`: the words must be `legal.PLUS_WORDING` and `PRICE_PLUS_TEXT`, or 422 `invalid`. It records an `applink_consent` (purpose `plus`, channel `app`, the price text), then sends `/otp/request` **on the Plus app** to the owner's number (the demo owner's goes to the mock's `plus.DEMO_NUMBER`), and answers 202 OTP_SENT. Already ACTIVE, PENDING or BLOCKED: nothing is sent. A second tap within 30 seconds keeps the first code. Sign-in's per-number OTP limits apply.
+  - `POST /plus/otp {otp}`: `otp.check` (purpose `plus`, the owner's own challenge), then `signin.mirror(db, "plus", …)` keys the Plus `subscriber` row on the Plus app's id. Wrong and expired codes answer as at sign-in.
+  - `GET /plus` and `/me`'s `plus_status` read one function, `plus.status_of`: the mirror (REGISTERED/TRIAL is ACTIVE, REG_PENDING/INITIAL is PENDING and turns NONE after 48 hours, TEMPORARY_BLOCKED is BLOCKED, UNREGISTERED is STOPPED), or OTP_SENT while a code is open. `renews_on` stays null: we have no charging date yet (the nightly `getSubscriberChargingInfo` check, A3.3).
+  - `POST /plus/cancel`: `/subscription/send action "0"` on the Plus app, the mirror UNREGISTERED at once, the consent withdrawn. Starting again needs a new consent and a new code.
+  - **The app's consent versions were wrong:** it sent `plus_v1` and `family_sms_v1`, and the server only accepts `plus-2026-11-28` and `family-sms-2026-11-28`. Both constants are fixed in `mobile/`, and `tests/applink/test_plus.py` reads the Dart files so they can't drift apart again.
 - **Traps hit today:**
   - **Tests with a fixed clock go stale.** Run job passes at a far-future time (`runner.run_due(factory, datetime(2100, 1, 1))`), never at a fixed "now" that the real clock will pass. That is what turned `main` red (PR #40).
   - `pytest tests/engines` alone fails `test_parts_due_lists_each_part_on_its_day` (no `family_contact` table): the engines' `db` fixture only gets the applink tables once some other test has imported their models. It passes in the whole suite, and the same happens on `main`.
@@ -163,7 +170,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 11. [x] **I2.3 Capture changes:** `stored_file`, idempotency, the free plan's 10 scans, `ai_usage`. · on `main` (PR #36)
 12. [ ] **MP3 locally:** sign in (mock OTP), set up a shop, scan a demo bill, and Today shows the figures, with the app against a local server. · server half on `main` (PR #37, an API walk-through test); the app run by a person is still to do
 13. [x] **A3.1 + I3.2 Credit record:** the CaaS state machine and charging notification; preview, PDF, shares, `/r/{token}`, `on_paid`. · on `main` (PRs #38, #41)
-14. [ ] **A3.2 + I3.1 LaMP Plus and Ask:** consent, the OTP on the Plus app, cancel, entitlements; chat with `pid` from the session, the Plus gate, per-shop budget.
+14. [ ] **A3.2 + I3.1 LaMP Plus and Ask:** consent, the OTP on the Plus app, cancel, entitlements; chat with `pid` from the session, the Plus gate, per-shop budget. · A3.2 on `main` (PR #42); I3.1 and the Plus gate still to do
 15. [ ] **I3.3 Approvals;** `/dev`, `/lenders` and `/consents` not mounted in production.
 16. [ ] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed.
 17. [ ] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`.
@@ -182,11 +189,11 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
 | Stage 2: core flows in mock mode | 11 | 11 | 13 |
-| Stage 3: money, Plus, AI, families | 6 | 6 | 16 |
+| Stage 3: money, Plus, AI, families | 7 | 7 | 16 |
 | Stage 4: test, fix, record | 1 | 1 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **47** | **40** | **91** |
+| **All** | **48** | **41** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -255,7 +262,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [ ] **I3.4** Tenancy tests for every route · **[I]**
 - [ ] **I3.5** Proposal P1, P2, P5 drafts · **[I]**
 - [x] **A3.1** CaaS state machine and charging notification · **[A]** · on `main` (PR #38)
-- [ ] **A3.2** LaMP Plus: consent, OTP on the Plus app, cancel, entitlements · **[A]**
+- [x] **A3.2** LaMP Plus: consent, OTP on the Plus app, cancel, entitlements · **[A]** · on `main` (PR #42)
 - [ ] **A3.3** Jobs: 8 AM brief, reminders, reconcile, stuck charges, demo reseed · **[A]**
 - [ ] **A3.4** Sandbox checklist run 1 · **[A]**
 - [ ] **A3.5** Proposal P6 draft · **[A]**
