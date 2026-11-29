@@ -20,7 +20,7 @@ Add every key in `render.yaml`'s `envVars`:
 - **`DATABASE_URL`:** `lamp-db`'s **Internal** Database URL (Render → `lamp-db` → Connect).
 - **`APPLINK_CALLBACK_SECRET`:** already there since 27 Nov. Leave it.
 - **`DEMO_CODE`:** a short code for the judges, at least 6 characters. It goes in the proposal.
-- **`APPLINK_ALLOWED_NUMBERS`:** the team's and testers' Banglalink numbers, plus `01999990020,01999990030,01999990031`. Don't leave it empty while `APPLINK_MODE=mock`: the mock's code is always 123456.
+- **`APPLINK_ALLOWED_NUMBERS`:** the team's and testers' Banglalink numbers, plus `01999990020,01999990030,01999990031`. The mock's code is always 123456, so production on the mock refuses to start without this list (PR #64).
 - **`CORS_ORIGINS`:** leave it unset until the web app has an address.
 - **`OPENAI_API_KEY`, `APPLINK_CORE_PASSWORD`, `APPLINK_PLUS_PASSWORD`:** leave unset until there is a key and the apps are approved.
 
