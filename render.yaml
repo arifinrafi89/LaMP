@@ -1,0 +1,81 @@
+# Render Blueprint for LaMP (build plan 10.1-10.3, task A1.4). The source of truth for the API's
+# settings. The service `lamp-api` already exists (it ran the callback stub until now) and its
+# address, lamp-api-k2xf.onrender.com, is in both Applink apps' forms, so it is switched by hand
+# to these settings rather than re-created: deploy/RENDER.md has the steps.
+#
+# Secrets are never written here. `sync: false` means "set in Render's dashboard"; generate each
+# one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+databases:
+  - name: lamp-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+    databaseName: lamp
+    user: lamp
+
+services:
+  - type: web
+    name: lamp-api
+    runtime: docker
+    plan: free
+    region: singapore                  # Applink allows Render's Singapore outbound ranges only
+    dockerfilePath: ./deploy/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeploy: true                   # Phase 1, test data only; a deploy hook from Phase 2 (10.3)
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEV_MODE
+        value: "false"                 # the server refuses to start with true in production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lamp-db
+          property: connectionString
+      - key: PROXY_HOPS
+        value: "1"                     # Render's proxy adds one X-Forwarded-For entry
+      - key: PUBLIC_URL
+        value: https://lamp-api-k2xf.onrender.com
+      - key: CORS_ORIGINS
+        sync: false                    # the web app's address, once lamp-app exists
+      # Sign-in and data sealing (plan 10.2): random, 32+ characters each.
+      - key: JWT_SECRET
+        sync: false
+      - key: PHONE_PEPPER
+        sync: false
+      - key: PII_KEY
+        sync: false
+      - key: REGISTRY_KEY
+        sync: false
+      - key: JOBS_TICK_SECRET
+        sync: false
+      # The judges' demo shop (D12): the code is printed in the proposal.
+      - key: DEMO_ENABLED
+        value: "true"
+      - key: DEMO_CODE
+        sync: false
+      # The AI. Replay (recorded answers) until the OpenAI key is added; then LLM_MODE=live.
+      - key: LLM_MODE
+        value: replay
+      - key: OPENAI_API_KEY
+        sync: false
+      # Applink (plan 3.9): mock until both apps are approved, then sandbox with the passwords
+      # from the approval emails.
+      - key: APPLINK_MODE
+        value: mock
+      # Who can sign in, comma-separated. In mock mode the code is always 123456, so on a public
+      # address this list is what keeps strangers out: the team's and testers' numbers, plus the
+      # demo's own three (01999990020, 01999990030, 01999990031), or the demo's Plus, credit
+      # record and drawn phone stop working. Judges use "Open the demo shop", which needs no number.
+      - key: APPLINK_ALLOWED_NUMBERS
+        sync: false
+      - key: APPLINK_CALLBACK_SECRET
+        sync: false                    # already set on lamp-api since 27 Nov; keep it
+      - key: APPLINK_CORE_APP_ID
+        value: APP_019205
+      - key: APPLINK_PLUS_APP_ID
+        value: APP_019207
+      - key: APPLINK_CORE_PASSWORD
+        sync: false
+      - key: APPLINK_PLUS_PASSWORD
+        sync: false
