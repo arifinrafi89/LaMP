@@ -138,7 +138,20 @@ def _confirm(db: Session, app: str, batch: list[Subscriber], now: datetime) -> N
                 "subscriberId": r.subscriber_ref, "status": status, "frequency": r.frequency,
                 "timeStamp": now.strftime("%Y%m%d%H%M%S")}, dedupe_key=f"reconcile:{app}:{r.id}:{now:%Y%m%d}", now=now)
             logbus.log("T1", "SUBSCRIPTIONS", "subscription_reconciled", db, app=app, old=was, new=status)
+        if (charged := _charged_on(e)) is not None:
+            r.last_charged_on = charged
         r.last_confirmed_at = now
+
+
+def _charged_on(entry: dict) -> date | None:
+    """The day Banglalink last took money, from lastChargedDate; None when nothing was charged."""
+    amount = str(entry.get("lastChargedAmount") or "").split()[0:1]
+    try:
+        if not amount or float(amount[0]) <= 0:
+            return None
+        return datetime.strptime(str(entry.get("lastChargedDate", "")).strip()[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
 
 
 @job("demo.reseed")

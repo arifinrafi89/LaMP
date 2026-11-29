@@ -15,8 +15,9 @@ notification keeps up to date; no Applink call is made to read it. The plan in t
 token follows at the next refresh (`sessions.plan_of`). The Plus app starts with its own code
 because, with masking on, the two apps may give the same owner different ids (plan Q11).
 """
+import calendar
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -68,8 +69,18 @@ def status_of(db: Session, owner_id: str) -> str:
     return status
 
 
+def renews_on(row: Subscriber | None, status: str) -> date | None:
+    """A month after Banglalink last charged it (the nightly reconcile keeps that date)."""
+    if status != "ACTIVE" or row is None or row.last_charged_on is None:
+        return None
+    d = row.last_charged_on
+    y, mth = d.year + d.month // 12, d.month % 12 + 1
+    return date(y, mth, min(d.day, calendar.monthrange(y, mth)[1]))
+
+
 def view(db: Session, owner_id: str) -> dict:
-    return {"status": status_of(db, owner_id), "renews_on": None}
+    status = status_of(db, owner_id)
+    return {"status": status, "renews_on": renews_on(mirror_of(db, owner_id), status)}
 
 
 def _number(owner: Owner, shop: Pharmacy | None) -> str:

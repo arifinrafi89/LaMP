@@ -8,11 +8,11 @@ A family's address is never stored in the clear: `ref_hash` (an HMAC with PHONE_
 it, `ref_enc` (sealed) is read back only to send an SMS, and both live only in family_contact,
 linked to nothing but the card code. SMS rows keep the recipient's hash, never the address.
 """
-from datetime import datetime
+from datetime import date, datetime
 
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.models import Base
@@ -35,6 +35,8 @@ class Subscriber(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime)
     last_notified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Banglalink's lastChargedDate (Dhaka time), from the nightly reconcile: Plus renews a month on.
+    last_charged_on: Mapped[date | None] = mapped_column(Date, nullable=True, default=None)
 
 
 class SubscriptionEvent(Base):

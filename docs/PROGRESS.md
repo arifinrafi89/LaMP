@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate on Cash, Plan and Approvals; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -37,10 +37,10 @@
   - **#52 `ayon/I3.4-tenancy`** (flow step 18) is stacked on #51.
   - **#53 lands #46, #47 and #49 on `main`.** Those three were merged into their stacked bases, as #42–#45 were. **From #50 on, every PR targets `main` directly**: its diff shows the earlier unmerged commits until they land, but nothing can be stranded. Merge in order: #53, #50, #51, #52, then #54.
   - **#54 `ayon/plus-gate`:** the Plus gate on Cash, Plan and Approvals (below).
+  - **#55 `ayon/plus-renews-on`:** Plus's renewal date. It targets `main`; merge it after #54.
   - **#48 lands #42–#45 on `main`.** Those four were merged into their stacked base branches, not into `main`, because their bases were never deleted. Merge #48 first. Then, for each next PR, change its base to `main` before merging it, or delete the branch under it.
 - **Flow step 14 waits on a person with the OpenAI key:** the new chat recordings and `python eval/redteam.py --record` (below). Its code is in #42 and #43.
 - **Next for whoever picks up: flow step 19, the Stage 4 checks:** the cross-testing pass (plan 9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 the secret scan of the whole history (`server.yml` already runs gitleaks on every push); Y4.2 integration tests against a local server. Most of it needs people, or the OpenAI key for the red team's `--record`.
-  - **Still open from A3.3:** LaMP Plus's `renews_on`. The reconcile already reads `getSubscriberChargingInfo`; keeping `lastChargedDate` needs a column on `subscriber` (an applink migration).
 - **The Plus gate on Cash, Plan and Approvals, PR #54:** `deps.require_plus` (`routes.PLUS`) answers 403 `plus_required` unless the owner's Plus mirror is REGISTERED or TRIAL. It's read at each call, so a cancel or a failed renewal locks the screens at once.
   - **Gated:** `/forecast`, `/orders`, `/orders/{oid}/trim`, `/funding-plan`, `/actions` (list, propose, approve, reject) and `/followups`: the routes the app's Cash, Plan and Approvals screens call.
   - **Not gated:** `/pause` (a safety switch must always work), the free screens, and LaMP.ai's older reads (`/accounts`, `/dues`, `/alerts`, `/expiry`, `/passport`), which free screens use.
@@ -194,6 +194,7 @@
   - **Item 3, the child ids** (`tests/tenancy/test_tenancy_swapped_ids.py`): every built owner route that takes an id besides `pid` is called with A's token, A's shop and B's capture, action, order, card code, charge, share, consent or supplier. Each answers 404 with nothing of B's in the body; the counter route answers its usual 403 `join_by_text` while masking is on. 15 routes today, and a new one is picked up on its own.
   - **Item 6, callbacks and jobs** (`test_tenancy_jobs.py`): a text with B's code links only B's card, which closes the A2.2 gap noted above. The 8 AM SMS reaches each owner with their own shop's cash.
   - Items 1, 2 and 4 were already covered (`test_tenancy_routes.py`), on Postgres too in CI. Item 5 is Phase 2 (row-level security). The chat half of item 4 is red-team case C9, waiting for `--record`.
+- **Plus's renewal date, PR #55:** applink migration `a007` adds `subscriber.last_charged_on`. The nightly reconcile keeps Banglalink's `lastChargedDate` when `lastChargedAmount` is above 0, and `GET /plus` shows `renews_on` a month later (clamped to the month's last day) while Plus is ACTIVE. Until the first reconcile after a charge, `renews_on` stays null.
 - **Traps hit today:**
   - **Tests with a fixed clock go stale.** Run job passes at a far-future time (`runner.run_due(factory, datetime(2100, 1, 1))`), never at a fixed "now" that the real clock will pass. That is what turned `main` red (PR #40).
   - `pytest tests/engines` alone fails `test_parts_due_lists_each_part_on_its_day` (no `family_contact` table): the engines' `db` fixture only gets the applink tables once some other test has imported their models. It passes in the whole suite, and the same happens on `main`.
