@@ -9,6 +9,8 @@
                                    through the notification path, listeners and all
     every 5 min  caas.sweep        expire untyped charge codes; alert once on a charge with
                                    no charging notification for 30 minutes
+    03:00 Dhaka  demo.reseed       the demo shop's figures back to the seed (db/reseed.py),
+                                   its sign-ins kept, every other shop untouched
 
 Each daily job only fans out: one job per shop or family, each in its own transaction with
 its own retries, and a dedupe key so a retried or repeated day never texts anyone twice.
@@ -40,6 +42,7 @@ BATCH = 10  # getSubscriberChargingInfo takes at most 10
 daily("brief.morning", "08:00")
 daily("family.reminders", "10:00")
 daily("applink.reconcile", "02:00")
+daily("demo.reseed", "03:00")
 every("caas.sweep", minutes=5)
 
 
@@ -136,3 +139,16 @@ def _confirm(db: Session, app: str, batch: list[Subscriber], now: datetime) -> N
                 "timeStamp": now.strftime("%Y%m%d%H%M%S")}, dedupe_key=f"reconcile:{app}:{r.id}:{now:%Y%m%d}", now=now)
             logbus.log("T1", "SUBSCRIPTIONS", "subscription_reconciled", db, app=app, old=was, new=status)
         r.last_confirmed_at = now
+
+
+@job("demo.reseed")
+def demo_reseed(db: Session, payload: dict) -> None:
+    from app.config import settings
+    from app.db import reseed
+
+    pid = reseed.demo_shop(db)
+    if pid is None:
+        return
+    reseed.reseed_shop(db, pid, with_demo_captures=settings.demo_reset_with_captures)
+    logbus.set_shop(db, pid)
+    logbus.log("T0", "DEV", "demo_reseeded", db, pharmacy=pid)
