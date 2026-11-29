@@ -41,6 +41,7 @@ Save, then **Manual Deploy → Deploy latest commit**. The start command runs th
 - `/api/v1/ready` gives 200 after about a minute: the database answers, the migrations are at head, and the job loop has run.
 - The callback addresses still answer. Applink's own test, or a POST with a wrong secret, gets 404.
 - The logs show no secret.
+- "Open the demo shop" with `DEMO_CODE`: Today says **Short BDT 19,000 on 26 Oct**, as the proposal and the video do. If it says BDT 14,380, `DEMO_RESET_WITH_CAPTURES` isn't `true`: set it, then "Reset demo" (or wait for the nightly reseed at 03:00).
 
 Then delete `deploy/callback-stub/` in a PR. Its README already says to.
 

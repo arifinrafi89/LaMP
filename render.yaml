@@ -54,6 +54,11 @@ services:
         value: "true"
       - key: DEMO_CODE
         sync: false
+      # The demo shop gets the seed's three confirmed demo captures at its first start, at
+      # "Reset demo" and at the nightly reseed. Without them it shows "Short BDT 14,380", not
+      # the proposal's and the video's BDT 19,000 (tests/deploy/test_render_demo.py).
+      - key: DEMO_RESET_WITH_CAPTURES
+        value: "true"
       # The AI. Replay (recorded answers) until the OpenAI key is added; then LLM_MODE=live.
       - key: LLM_MODE
         value: replay
