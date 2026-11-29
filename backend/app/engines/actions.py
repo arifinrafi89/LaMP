@@ -39,6 +39,15 @@ def to_out(a: m.Action) -> ActionOut:
 
 
 PIN_KINDS = {"loan_application"}  # Tier 3: money from a lender
+# Retired for real shops (build plan 2.2, I3.3): LaMP doesn't apply for loans. The funding plan
+# still shows a loan with its cost, and the owner can share the credit record with a lender.
+# LaMP.ai's simulated lenders keep them with DEV_MODE, for the demo and its tests.
+RETIRED_KINDS = {"loan_application"}
+RETIRED_DETAIL = "LaMP doesn't apply for loans. Share your credit record with a lender instead (Credit record page)."
+
+
+def retired(kind: str) -> bool:
+    return kind in RETIRED_KINDS and not settings.dev_mode
 
 
 def requires_pin(kind: str) -> bool:
@@ -76,6 +85,8 @@ def propose_action(db: Session, pid: str, proposal: ActionProposal, proposed_by:
         raise HTTPException(422, "Only the owner or LaMP can suggest a step.")
     from .policy import check_borrowing_ceiling, check_can_propose
 
+    if retired(proposal.kind):
+        raise HTTPException(422, RETIRED_DETAIL)
     check_can_propose(db, pid, proposed_by)
     _check_payload(proposal)
     check_borrowing_ceiling(db, pid, proposal.kind, proposal.payload)
@@ -263,6 +274,8 @@ def _loan_application(db: Session, pid: str, a: m.Action) -> dict:
     Financed receivables: payload.invoice_nos (unpaid invoices) if given, else the
     planned order the money is for (committed by order ref, total and due date).
     """
+    if retired(a.kind):
+        raise _Failed("retired", RETIRED_DETAIL)
     lender_id = a.payload.get("lender_id", "wallet-lender")
     product_key = a.payload.get("product_key", "wallet_loan")
     product = db.scalar(select(m.LenderProduct).where(m.LenderProduct.lender_id == lender_id,
