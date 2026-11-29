@@ -299,6 +299,35 @@ class CreditShare(Base):
     last_viewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
 
 
+class DataExport(Base):
+    """The owner's data as a zip (build plan 2.2, 13.3): built by a job into `stored_file`
+    (kind export), then fetched through a 10-minute link."""
+
+    __tablename__ = "data_export"
+    id: Mapped[str] = mapped_column(String, primary_key=True)          # exp-<hex>
+    owner_id: Mapped[str] = mapped_column(ForeignKey("owner.id"), index=True)
+    pharmacy_id: Mapped[str] = mapped_column(ForeignKey("pharmacy.id"))
+    status: Mapped[str] = mapped_column(String, default="building")     # building | ready | failed
+    file_id: Mapped[str | None] = mapped_column(ForeignKey("stored_file.id"), nullable=True, default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+
+
+class DeletionRequest(Base):
+    """An owner asked to delete their account (build plan 2.2, 13.3). Everything is erased on
+    `erase_on`, after the 7-day undo window; signing in again before then cancels it. Kept
+    after the erase (with no shop or owner link left) as the record that it was done."""
+
+    __tablename__ = "deletion_request"
+    id: Mapped[str] = mapped_column(String, primary_key=True)          # del-<hex>
+    owner_id: Mapped[str] = mapped_column(String, index=True)           # no foreign key: the owner goes
+    pharmacy_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String, default="pending")      # pending | cancelled | erased
+    requested_at: Mapped[datetime] = mapped_column(DateTime)
+    erase_on: Mapped[date] = mapped_column(Date)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+
+
 class SupportReport(Base):
     """A problem the owner reported from Help (build plan 2.2, 13.5). The shop and owner are
     set when the report came with a sign-in. The message is kept for the team, never logged."""

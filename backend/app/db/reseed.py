@@ -16,7 +16,9 @@ from sqlalchemy.orm import Session
 from app.db import models as m
 from app.db.seed import SEED_DIR, _read, fill
 
-KEEP = frozenset({"pharmacy", "owner"})  # the shop itself, and who signs in to it
+# The shop itself and who signs in to it; the record of an account's deletion; problem
+# reports, which are the team's (an account's erase removes them by owner).
+KEEP = frozenset({"pharmacy", "owner", "deletion_request", "support_report"})
 
 
 def _shop_conditions(pid: str) -> dict[str, ColumnElement]:

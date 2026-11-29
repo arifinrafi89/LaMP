@@ -57,7 +57,10 @@ def owner_for(db: Session, verified: otp.Verified) -> tuple[Owner, bool]:
         db.add(owner)
     elif owner.deleted_at is not None:
         # Signing in again within the 7-day undo window keeps the account (plan 13.3).
+        from app.engines import account
+
         owner.deleted_at = None
+        account.undo_delete(db, owner)
     owner.subscriber_ref = verified.subscriber_ref
     db.flush()
     mirror(db, "core", verified.subscriber_ref, verified.subscription_status, owner.id)
