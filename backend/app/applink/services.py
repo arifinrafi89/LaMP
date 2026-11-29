@@ -163,8 +163,12 @@ def send_reminder_now(db: Session, pid: str, code: str) -> str:
     return c.sms_status
 
 
-def _reminder_key(contact_id: int, today: date) -> str:
+def reminder_key(contact_id: int, today: date) -> str:
+    """One reminder a family a day: the owner's Remind and the 10:00 job share this key."""
     return f"family.reminder:{contact_id}:{today.isoformat()}"
+
+
+_reminder_key = reminder_key
 
 
 def _queued(db: Session, contact_id: int, today: date) -> bool:
