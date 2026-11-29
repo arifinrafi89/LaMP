@@ -39,6 +39,15 @@ class Settings(BaseSettings):
     # The address lenders open credit-record links on (`<PUBLIC_URL>/r/<token>`), e.g.
     # https://lamp-api-k2xf.onrender.com. Empty: the address the request came in on.
     public_url: str = ""
+    # GET /app/config (plan 13.5): below the minimum the app asks for an update; maintenance
+    # shows a "back soon" screen. Flags turn unfinished features on (off by default, plan 8.4).
+    app_min_version: str = "0.1.0"
+    app_latest_version: str = "0.1.0"
+    play_url: str = "https://play.google.com/store/apps/details?id=bd.lamp.shop"
+    maintenance: bool = False
+    app_flags: dict[str, bool] = {}
+    # For /usage: AI spend is kept in USD and shown in BDT (plan 6.4: USD 0.10 is about BDT 12).
+    usd_to_bdt: float = 120.0
 
     @field_validator("cors_origins", mode="before")
     @classmethod

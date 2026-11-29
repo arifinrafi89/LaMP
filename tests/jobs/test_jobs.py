@@ -46,6 +46,7 @@ def _drop_alembic_version(engine) -> None:
 @pytest.fixture(autouse=True)
 def clean_registry():
     handlers, schedule = dict(registry.HANDLERS), list(scheduler.SCHEDULE)
+    scheduler.SCHEDULE.clear()  # each test schedules its own; the real daily jobs (A3.3) wait
     runner._last_beat = None
     yield
     registry.HANDLERS.clear()
@@ -333,3 +334,17 @@ def test_ready_reports_each_part(client, factory):
     runner.beat()
     r = client.get("/api/v1/ready")
     assert r.status_code == 200 and r.json() == {"status": "ok", "database": True, "migrations": True, "jobs": True}
+
+
+def test_an_every_job_is_queued_once_a_slot(factory):
+    registry.job("test.every")(lambda db, payload: None)
+    scheduler.every("test.every", minutes=5)
+    with factory() as db:
+        assert scheduler.tick(db, datetime(2026, 11, 29, 10, 1)) == 1
+        assert scheduler.tick(db, datetime(2026, 11, 29, 10, 4, 59)) == 0  # the same slot
+        assert scheduler.tick(db, datetime(2026, 11, 29, 10, 5)) == 1
+        db.commit()
+        keys = sorted(j.dedupe_key for j in db.scalars(select(Job)))
+    assert keys == ["test.every:2026-11-29T10:00:00", "test.every:2026-11-29T10:05:00"]
+    with pytest.raises(ValueError):
+        scheduler.every("test.every.zero", minutes=0)
