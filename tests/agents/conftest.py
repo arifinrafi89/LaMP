@@ -37,6 +37,14 @@ def replay_only(monkeypatch, tmp_path):
     monkeypatch.setattr(llm, "SPEND_LOG", tmp_path / "spend.log")
 
 
+def on_plus(db, pid: str = "green-life") -> None:
+    """Ask is part of LaMP Plus (I3.1): the shop's owner, REGISTERED on the Plus app."""
+    from app.auth import signin
+
+    signin.mirror(db, "plus", f"tel:MOCKPLUS-{pid}", "REGISTERED", signin.shop_owner(db, pid).id)
+    db.commit()
+
+
 @pytest.fixture
 def client(owner_headers):
     previous = app.dependency_overrides.get(get_db)
@@ -44,7 +52,8 @@ def client(owner_headers):
     with TestSession() as s:
         load_seed(s, with_demo_captures=True)
     with TestSession() as s:
-        c = TestClient(app, headers=owner_headers(s))  # signed in as green-life's owner
+        on_plus(s)
+        c = TestClient(app, headers=owner_headers(s))  # signed in as green-life's owner, on LaMP Plus
     yield c
     if previous is None:
         app.dependency_overrides.pop(get_db, None)
