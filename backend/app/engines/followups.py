@@ -1,6 +1,8 @@
 """Follow-through (win plan CORE-04): the plan keeps working after the owner approves it.
 
-When an extension request is executed, LaMP stores a follow-up for the plan's fallback:
+When an extension request is executed, LaMP stores a follow-up for the plan's fallback
+(for a real shop, where loan applications are retired (I3.3), the runner only tells the owner
+what the loan would cost and points to the credit record; with DEV_MODE it proposes it):
 the loan_application step the funding planner put after it (or `payload.fallback`), due
 by that step's date (needed_by - 3 days, moved to Thursday if that is a Friday:
 Thu 22 Oct in the demo). When the supplier
@@ -96,6 +98,19 @@ def fire(db: Session, pid: str, f: m.FollowUp) -> None:
 
     if get_pause(db, pid).paused:
         log("T2", "FOLLOWUP", "followup_held_paused", db, followup=f.id, trigger=f.trigger)
+        return
+    from .actions import retired
+
+    if retired(f.fallback_kind):  # a real shop: say what the backup would cost, propose nothing (I3.3)
+        f.status = "fired"
+        log("T2", "FOLLOWUP", "followup_fired", db, followup=f.id, trigger=f.trigger, action=None, amount=f.amount)
+        cost = next((o.cost_bdt for o in get_funding_plan(db, pid).options
+                     if o.key == f.fallback_payload.get("product_key")), None)
+        body = (f"A BDT {f.amount:,.0f} mobile-wallet loan could cover it"
+                + (f", at a cost of BDT {cost:,.2f}" if cost is not None else "")
+                + ". To ask a lender, share your credit record from the Credit record page.")
+        notify("owner", "Supplier said no to more days" if f.trigger == "declined" else "Supplier didn't reply",
+               body, "/credit-record", db)
         return
     open_loans = db.scalars(select(m.Action).where(m.Action.pharmacy_id == pid, m.Action.kind == f.fallback_kind,
                                                    m.Action.status.in_(OPEN_STATES))

@@ -113,6 +113,8 @@ def propose_action(ctx: RunContext[ChatDeps],
     nothing happens until the owner approves. Use amounts and order ids from tool results only."""
     if kind not in PROPOSABLE_KINDS:
         raise ValueError(f"Can't propose {kind!r}")
+    if engines.actions.retired(kind):  # a real shop: LaMP doesn't apply for loans (I3.3)
+        return {"proposed": False, "kind": kind, "note": engines.actions.RETIRED_DETAIL}
     payload: dict[str, Any] = {"reason": reason} if reason else {}
     if amount is not None:
         payload["amount"] = amount
