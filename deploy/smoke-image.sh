@@ -2,7 +2,8 @@
 # Start the Render image (deploy/api.Dockerfile) as production does, and check it (A1.4).
 #   deploy/smoke-image.sh <image> <DATABASE_URL>     (the database must be empty or LaMP's)
 # It passes when /health answers, /ready reaches 200 (database, migrations at head, the job
-# loop), the judges' demo sign-in works, and no secret it was given shows up in the logs.
+# loop), the judges' demo sign-in works, a number off the allow-list can't sign in, the demo
+# controls are off, and no secret it was given shows up in the logs.
 # CI's server.yml runs it on every PR; DOCKER=podman runs it locally.
 set -euo pipefail
 image=$1 db=$2 docker=${DOCKER:-docker} port=${PORT:-8765} name=lamp-smoke-$$
@@ -28,6 +29,10 @@ code=$(curl -s -o /tmp/demo.json -w '%{http_code}' -X POST "$base/auth/demo" -H 
 [ "$code" = 200 ] || fail "the demo sign-in is $code: $(cat /tmp/demo.json)"
 grep -q access_token /tmp/demo.json || fail "the demo sign-in gave no token"
 echo "ok: the demo sign-in"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/auth/otp/request" -H 'content-type: application/json' \
+       -H 'X-App-Version: 0.1.0' -d '{"phone": "01912345678", "language": "en"}')
+[ "$code" = 403 ] || fail "a number off APPLINK_ALLOWED_NUMBERS got $code at sign-in, not 403 (the mock's code is 123456)"
+echo "ok: a stranger's number can't sign in"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/dev/reset")
 [ "$code" = 404 ] || [ "$code" = 405 ] || fail "/dev/reset answers $code in production"
 echo "ok: no demo controls in production"
