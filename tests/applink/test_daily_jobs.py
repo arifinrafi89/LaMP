@@ -253,3 +253,46 @@ def test_reconcile_asks_10_at_a_time(factory):
         daily.reconcile(db, {"on": TODAY.isoformat()})
         db.commit()
     assert [len(b["subscriberIds"]) for b in charging_calls()] == [10, 2]
+
+
+def test_reconcile_gives_plus_its_renewal_date(factory):
+    from app.applink import plus
+    from app.applink.models import Subscriber
+
+    with factory() as db:
+        owner = signin.shop_owner(db, PID)
+        mock().subscribe("plus", "01912345670")
+        mock().drain()
+        ref = mock().address("plus", "01912345670")
+        now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+        db.add(Subscriber(app="plus", subscriber_ref=ref, owner_id=owner.id, status="REGISTERED", frequency="monthly",
+                          created_at=now, updated_at=now))
+        db.commit()
+        assert plus.view(db, owner.id) == {"status": "ACTIVE", "renews_on": None}  # no charge seen yet
+        daily.reconcile(db, {"on": TODAY.isoformat()})
+        db.commit()
+        row = db.scalar(select(Subscriber).where(Subscriber.subscriber_ref == ref))
+        assert row.last_charged_on == now.date()  # the mock charged BDT 50 just now
+        assert plus.view(db, owner.id)["renews_on"] == plus.renews_on(row, "ACTIVE") > row.last_charged_on
+
+
+def test_a_core_row_charged_nothing_keeps_no_date(factory):
+    with factory() as db:
+        mock().subscribe("core", "01912345671")
+        mock().drain()
+        row = _mirrored(db, "01912345671")
+        daily.reconcile(db, {"on": TODAY.isoformat()})
+        db.commit()
+        db.refresh(row)
+        assert row.last_charged_on is None  # the core app is free: BDT 0.00
+
+
+@pytest.mark.parametrize("charged,renews", [(date(2026, 1, 31), date(2026, 2, 28)), (date(2026, 12, 15), date(2027, 1, 15)),
+                                            (date(2028, 1, 30), date(2028, 2, 29))])
+def test_plus_renews_a_month_after_the_charge(charged, renews):
+    from types import SimpleNamespace
+
+    from app.applink import plus
+
+    assert plus.renews_on(SimpleNamespace(last_charged_on=charged), "ACTIVE") == renews
+    assert plus.renews_on(SimpleNamespace(last_charged_on=charged), "BLOCKED") is None
