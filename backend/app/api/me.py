@@ -10,8 +10,8 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.applink import services
 from app.applink.config import get_settings as applink_settings
-from app.applink.models import Subscriber
 from app.auth import consents, sessions, signin
 from app.auth.deps import CurrentOwner
 from app.db.models import Capture, Owner, Pharmacy
@@ -29,9 +29,6 @@ router = APIRouter(responses=ERRORS)
 # The free plan's scans a month (build plan 2.2, captures; D1). I2.3 enforces it at capture time.
 FREE_SCANS_PER_MONTH = 10
 
-# The Plus mirror's Applink status, as the app shows it (build plan 3.3). OTP_SENT comes with A3.2.
-_PLUS_STATUS = {"REGISTERED": "ACTIVE", "TRIAL": "ACTIVE", "REG_PENDING": "PENDING", "INITIAL": "PENDING",
-                "TEMPORARY_BLOCKED": "BLOCKED", "UNREGISTERED": "STOPPED"}
 
 
 def me_owner(request: Request, db: Session = Depends(get_db)) -> CurrentOwner:
@@ -39,9 +36,8 @@ def me_owner(request: Request, db: Session = Depends(get_db)) -> CurrentOwner:
 
 
 def plus_status(db: Session, owner: Owner) -> str:
-    status = db.scalar(select(Subscriber.status).where(Subscriber.app == "plus", Subscriber.owner_id == owner.id)
-                       .order_by(Subscriber.updated_at.desc()))
-    return _PLUS_STATUS.get(status, "NONE") if status else "NONE"
+    """The Plus mirror's status as the app shows it (build plan 3.3), OTP_SENT included."""
+    return services.plus_status(db, owner.id)
 
 
 def scans_this_month(db: Session, pid: str) -> int:

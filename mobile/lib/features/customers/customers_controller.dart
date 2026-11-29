@@ -8,8 +8,8 @@ import 'customers_models.dart';
 
 /// The version of the words the owner reads to the family before typing
 /// their number (plan 3.4 route 2). Sent with the consent so the server
-/// records which words were agreed to.
-const familyConsentVersion = 'family_sms_v1';
+/// records which words were agreed to: the server's `legal.FAMILY_WORDING`.
+const familyConsentVersion = 'family-sms-2026-11-28';
 
 /// `GET /pharmacies/{pid}/customers`, from the phone first.
 class CustomersController extends CachedRead<CustomerList> {
