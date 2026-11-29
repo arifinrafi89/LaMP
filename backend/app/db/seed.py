@@ -130,6 +130,13 @@ def load_seed(db: Session, with_demo_captures: bool = False, path: Path | None =
     db.add(m.Pharmacy(id=pid, name=p["name"], city=p["city"], cash_on_hand=p["cash_on_hand"], settings=p["settings"],
                       kind=p.get("kind", "demo"), card_prefix=p.get("card_prefix", "GL"), setup_complete=True,
                       created_at=datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)))
+    fill(db, seed, pid, with_demo_captures, shift_weeks)
+    return pid
+
+
+def fill(db: Session, seed: dict, pid: str, with_demo_captures: bool, shift_weeks: int = 0) -> None:
+    """The seed's rows for the shop `pid`, whose pharmacy row exists and holds nothing else yet.
+    The lenders are shared by every shop, so they are added only if missing. Commits."""
     for s in seed["suppliers"]:
         db.add(m.Supplier(pharmacy_id=pid, **s))
     db.flush()
@@ -152,6 +159,8 @@ def load_seed(db: Session, with_demo_captures: bool = False, path: Path | None =
                               lines=[m.PlannedOrderLine(product=l["product"], qty=l["qty"], unit_cost=l["unit_cost"],
                                                         expiry_date=_d(l["expiry_date"])) for l in o["lines"]]))
     for lender in seed["lenders"]:
+        if db.get(m.Lender, lender["id"]) is not None:
+            continue
         db.add(m.Lender(id=lender["id"], name=lender["name"], kind=lender["kind"],
                         api_key_sha256=lender.get("api_key_sha256"),
                         products=[m.LenderProduct(**pr) for pr in lender["products"]]))
@@ -170,7 +179,6 @@ def load_seed(db: Session, with_demo_captures: bool = False, path: Path | None =
             log("T1", "CAPTURE", "capture_confirmed", db, capture=f"demo-{name}", kind=extraction["kind"])
     _log_detections(db, pid)
     db.commit()
-    return pid
 
 
 def _log_detections(db: Session, pid: str) -> None:

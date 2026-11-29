@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3 parts 1 and 2, the brief, reminders, reconcile and charge sweep; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -30,10 +30,12 @@
   - **#44 `ayon/I3.3-approvals`** (flow step 15, part 1) is stacked on #43.
   - **#45 `ayon/I3.3-retire-loans`** (flow step 15, part 2) is stacked on #44.
   - **#46 `ayon/A3.3-daily-jobs`** (flow step 16, part 1) is stacked on #45.
-  - **#47 `ayon/A3.3-reconcile-sweep`** (flow step 16, part 2) is stacked on #46. Merge it last.
+  - **#47 `ayon/A3.3-reconcile-sweep`** (flow step 16, part 2) is stacked on #46.
+  - **#49 `ayon/A3.3-demo-reseed`** (flow step 16, part 3) is stacked on #47. Merge it last.
+  - **#48 lands #42–#45 on `main`.** Those four were merged into their stacked base branches, not into `main`, because their bases were never deleted. Merge #48 first. Then, for each next PR, change its base to `main` before merging it, or delete the branch under it.
 - **Flow step 14 waits on a person with the OpenAI key:** the new chat recordings and `python eval/redteam.py --record` (below). Its code is in #42 and #43.
-- **Next code step for whoever picks up: flow step 16, part 3, the demo reseed.** It replaces `_auto_reset` in `main.py`. Re-seed the demo shop alone, never `load_seed` next to real shops, since `load_seed` empties every table. Then flow step 17 (account and support routes).
-  - **Also still open in A3.3:** LaMP Plus's `renews_on`. The reconcile already reads `getSubscriberChargingInfo`; keeping `lastChargedDate` needs a column on `subscriber` (an applink migration).
+- **Next code step for whoever picks up: flow step 17,** the account and support routes: `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`. Their stubs are in `contract.py`.
+  - **Still open from A3.3:** LaMP Plus's `renews_on`. The reconcile already reads `getSubscriberChargingInfo`; keeping `lastChargedDate` needs a column on `subscriber` (an applink migration).
 - **Open decision, the Plus gate on Cash, Plan and Approvals:** Ask returns 403 `plus_required` on the free plan now (#43), for every shop, demo included: the demo shop starts LaMP Plus through the mock, as the video's 1:00 moment shows. Plan 2.2 says Cash, Plan and Approvals are Plus-only too, and the app already locks them from `/me`'s entitlements, but their routes don't check yet. Gating them means picking the routes and signing the demo shop into Plus in the tests' fixtures (`tests/agents/conftest.py`'s `on_plus` shows how).
 - **Safe retries on the money POSTs, PR #39** (plan 2.1, not a flow step of its own): customer cards, sales and payments; supplier payments; sales days; suppliers, opening cash, stock and expenses; and capture confirm all take the app's `Idempotency-Key`. A retry with the same key and body records nothing twice and gets the first answer; another body or route with that key gets 422; a refused request isn't remembered. In a new money route, wrap the work: `idempotency.once(db, pid, idempotency_key, route, body, work)`, with `idempotency_key: str | None = idempotency.header()`.
 - **Only a person can do these:** the 10-minute app check for MP3 (Flutter 3.50.1 needed), and everything parked on website dashboards.
@@ -160,6 +162,13 @@
   - **`scheduler.every(kind, minutes)`:** a job queued once per slot of N minutes (dedupe key `<kind>:<slot start>`), next to `daily`.
   - **`caas.sweep` every 5 minutes:** `caas.sweep(db)` runs `_expire_if_stale` on every OTP_SENT, AWAIT_RESULT and UNKNOWN charge. An untyped code expires after 10 minutes, and a charge with no charging notification for 30 minutes alerts the team once (`charge_unsettled`), even when no app is polling.
   - **`applink.reconcile` at 02:00 Dhaka:** every `subscriber` row not confirmed for 7 days goes to `getSubscriberChargingInfo`, 10 at a time, on its own app. The drawn phone's rows are left alone. A changed status goes through `subscriptions.apply_notification`, so the listeners run (a family's card stops, Plus locks) and History gets `subscription_reconciled`. An answer that isn't S1000 changes nothing. `last_confirmed_at` is set on each row that was answered.
+- **A3.3 part 3, the demo reseed (flow step 16), PR #49:** `app/db/reseed.py`.
+  - `reseed_shop(db, pid)` deletes only that shop's rows: every table with a `pharmacy_id`, the rows hanging off them by foreign key (a charge's events), and the registry locks of its loan applications. Then it loads the seed into the same shop through `seed.fill`, which is `load_seed` split in two.
+  - The shop's owner, `auth_session`, `subscriber` and `applink_consent` stay, so the signed-in demo stays signed in. The demo shop's History restarts its own chain.
+  - Only the seed's own demo shop can be reseeded, because the seed's order ids are global keys. A real shop raises `ValueError`.
+  - `demo.reseed` runs at 03:00 Dhaka. `_auto_reset` in `main.py` (DEV_MODE with `DEMO_AUTO_RESET_MINUTES`) now reseeds the demo shop alone instead of `load_seed`, which emptied every table, real shops included.
+  - `/dev/reset` still empties everything: it's for tests and a dev laptop, and isn't mounted in production.
+  - **Trap:** `seed.fill` commits, so the reseed job commits before the runner marks the job done.
 - **Traps hit today:**
   - **Tests with a fixed clock go stale.** Run job passes at a far-future time (`runner.run_due(factory, datetime(2100, 1, 1))`), never at a fixed "now" that the real clock will pass. That is what turned `main` red (PR #40).
   - `pytest tests/engines` alone fails `test_parts_due_lists_each_part_on_its_day` (no `family_contact` table): the engines' `db` fixture only gets the applink tables once some other test has imported their models. It passes in the whole suite, and the same happens on `main`.
@@ -202,7 +211,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 13. [x] **A3.1 + I3.2 Credit record:** the CaaS state machine and charging notification; preview, PDF, shares, `/r/{token}`, `on_paid`. · on `main` (PRs #38, #41)
 14. [ ] **A3.2 + I3.1 LaMP Plus and Ask:** consent, the OTP on the Plus app, cancel, entitlements; chat with `pid` from the session, the Plus gate, per-shop budget. · A3.2 on `main` (PR #42); I3.1's code on `main` (PR #43); the new recordings and the red team's `--record` run need a person with the OpenAI key
 15. [x] **I3.3 Approvals;** `/dev`, `/lenders` and `/consents` not mounted in production. · on `main` (PRs #44, #45)
-16. [ ] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed. · on `main`: the 8 AM brief and the reminders (PR #46), the reconcile and the charge sweep (PR #47); the demo reseed still to do
+16. [x] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed. · on `main` (PRs #46, #47, #49); Plus's `renews_on` still open
 17. [ ] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`.
 18. [ ] **I3.4 Tenancy tests for every route.**
 19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server.
@@ -219,11 +228,11 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
 | Stage 2: core flows in mock mode | 11 | 11 | 13 |
-| Stage 3: money, Plus, AI, families | 8 | 8 | 16 |
+| Stage 3: money, Plus, AI, families | 9 | 9 | 16 |
 | Stage 4: test, fix, record | 1 | 1 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **49** | **42** | **91** |
+| **All** | **50** | **43** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -293,7 +302,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [ ] **I3.5** Proposal P1, P2, P5 drafts · **[I]**
 - [x] **A3.1** CaaS state machine and charging notification · **[A]** · on `main` (PR #38)
 - [x] **A3.2** LaMP Plus: consent, OTP on the Plus app, cancel, entitlements · **[A]** · on `main` (PR #42)
-- [ ] **A3.3** Jobs: 8 AM brief, reminders, reconcile, stuck charges, demo reseed · **[A]** · on `main` (PRs #46, #47): all but the demo reseed
+- [x] **A3.3** Jobs: 8 AM brief, reminders, reconcile, stuck charges, demo reseed · **[A]** · on `main` (PRs #46, #47, #49)
 - [ ] **A3.4** Sandbox checklist run 1 · **[A]**
 - [ ] **A3.5** Proposal P6 draft · **[A]**
 - [x] **Y3.1** Customers: add with the join text, sale, payment, plan, SMS status · **[Y]** · on `main` (PR #18)

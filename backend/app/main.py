@@ -77,12 +77,18 @@ def _optional(module: str):
 
 
 async def _auto_reset() -> None:
-    """Shared demo: judges use one database, so put the story back every N minutes."""
-    from app.api.routes import reset_demo
+    """Shared demo: judges use one database, so put the demo shop's story back every N minutes.
+    Only the demo shop is reseeded (db/reseed.py), never the whole database, so real shops and
+    everyone's sign-ins stay. The nightly `demo.reseed` job does the same at 03:00 Dhaka."""
+    from app.db import reseed
 
     def once():
         with SessionLocal() as db:
-            reset_demo(db, settings.demo_reset_with_captures)
+            pid = reseed.demo_shop(db)
+            if pid is None:
+                return
+            reseed.reseed_shop(db, pid, settings.demo_reset_with_captures)
+            logbus.set_shop(db, pid)
             logbus.log("T0", "SYSTEM", "demo_auto_reset", db, minutes=settings.demo_auto_reset_minutes)
             db.commit()
 
