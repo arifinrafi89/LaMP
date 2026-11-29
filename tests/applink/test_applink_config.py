@@ -109,3 +109,24 @@ def test_counter_route_needs_masking_off():
 
 def test_price_is_kept_to_two_decimals():
     assert settings(price_credit_record="5").price_credit_record == Decimal("5.00")
+
+
+def test_production_on_the_mock_needs_an_allow_list():
+    assert settings().problems("dev") == []
+    assert any("ALLOWED_NUMBERS" in p and "123456" in p for p in settings().problems("production"))
+    assert settings(allowed_numbers="01912345678").problems("production") == []
+
+
+def test_the_server_refuses_to_start_with_a_broken_applink_setup(monkeypatch):
+    """main._check_plugged_in calls applink.config.check(): problems() used to be checked by no one."""
+    from app.applink import config as cfg
+    from app.auth.config import get_settings as auth_settings
+
+    monkeypatch.setattr(cfg, "get_settings", lambda: settings())
+    cfg.check()  # dev on the mock: fine
+    monkeypatch.setattr(auth_settings(), "app_env", "production")
+    with pytest.raises(RuntimeError, match="APPLINK_ALLOWED_NUMBERS"):
+        cfg.check()
+    monkeypatch.setattr(cfg, "get_settings", lambda: settings(mode="sandbox"))
+    with pytest.raises(RuntimeError, match="APPLINK_CORE_APP_ID"):
+        cfg.check()

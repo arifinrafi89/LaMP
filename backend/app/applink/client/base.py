@@ -205,7 +205,7 @@ class ApplinkClient:
     def _send(self, app: AppName, path: str, body: dict[str, Any], *numbers: str) -> Reply:
         if not self.settings.enabled(app, PATH_SERVICE[path]):
             raise ServiceNotEnabled(f"{PATH_SERVICE[path]} isn't enabled for the {app} app")
-        allowed = self.settings.allowed if self.mode == "sandbox" else None
+        allowed = self.settings.allowed if self._uses_allow_list() else None
         if allowed is not None:
             for n in numbers:
                 if tel.is_plain_number(n) and tel.to_tel(n) not in allowed:
@@ -216,6 +216,18 @@ class ApplinkClient:
                  reply.status_code or ("timeout" if reply.timed_out else "-"), reply.ms,
                  tel.mask(numbers[0]) if numbers else "-")
         return reply
+
+    def _uses_allow_list(self) -> bool:
+        """Sandbox always. The mock too when production runs on it (APPLINK_MODE=mock with
+        APP_ENV=production): its sign-in code is always 123456, so on a public address the list
+        is what keeps strangers from signing in as any number. Not for a demo shop's mock next
+        to a real sandbox or live client, and never on a laptop or in tests."""
+        if self.mode == "sandbox":
+            return True
+        if self.mode != "mock" or self.settings.mode != "mock":
+            return False
+        from app.auth.config import get_settings as auth_settings  # applink sits below auth
+        return auth_settings().app_env == "production"
 
     def _post(self, app: AppName, path: str, body: dict[str, Any]) -> Reply:  # pragma: no cover
         raise NotImplementedError
