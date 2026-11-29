@@ -24,7 +24,7 @@
 
 ## The family's side, on any phone
 
-1. **At the counter.** The owner adds "Customer 004", the amount owed and nothing else. LaMP gives a card code and a join text: *"Text LAMP GL7KQM4XPA to 21213 for free reminders of what you owe."*
+1. **At the counter.** The owner adds the amount owed and nothing else; the card is "Customer 003". LaMP gives a card code and a join text: *"Text LAMP GL7KQM4XPA to 21213 for free reminders of what you owe."*
 2. **The family texts it** from their own phone. That text is their consent. LaMP subscribes them to its free Applink app, and the card SMS arrives: *"Green Life Pharmacy: you owe BDT 6,500 (card GL-7KQM-4XPA). Text LAMP to 21213 for your balance."*
 3. **A plan they agree to.** At the counter, or on the web card (`/me/<code>`), the family picks one payment or weekly parts. *"4 weekly parts of BDT 1,625, first on Thu 29 Oct."*
 4. **A reminder two days before each part**, a receipt when they pay, and their balance whenever they text `LAMP`. `LAMP STOP` stops it all.
