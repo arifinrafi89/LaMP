@@ -6,12 +6,12 @@ AppQuest's fixed order (participant guide, Part A). One file per page; Ishmam co
 |---|---|---|---|
 | P1 | Project, short description, team | Ishmam (I3.5) | [`P1-project.md`](P1-project.md) |
 | P2 | Executive summary | Ishmam (I3.5) | [`P2-summary.md`](P2-summary.md) |
-| P3 | Problem statement | Ayon | not yet |
-| P4 | Proposed solution, with screenshots (Y3.5) | Ayon | not yet |
+| P3 | Problem statement | Ayon | [`P3-problem.md`](P3-problem.md) |
+| P4 | Proposed solution, with screenshots (Y3.5) | Ayon | [`P4-solution.md`](P4-solution.md); the six screenshots still to take (Y3.5) |
 | P5 | Technical implementation, with the declarations box | Ishmam (I3.5) | [`P5-technical.md`](P5-technical.md) |
 | P6 | Applink integration: APIs and user flows | Arifin (A3.5) | [`P6-applink.md`](P6-applink.md) |
 | P7 | Revenue model, 6-month plan, promotion | Arifin | not yet |
-| P8 | Blank Page Challenge | Ayon, all content | not yet |
+| P8 | Blank Page Challenge | Ayon, all content | [`P8-blank-page.md`](P8-blank-page.md); the page's design still to do |
 
 **Rules for every page:**
 - Describe what is built and on `main`, not the idea PDF: USSD was dropped on 27 Nov, and families join by texting `LAMP <code>` to 21213.

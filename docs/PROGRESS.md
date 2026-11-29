@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover; proposal drafts P3, P4, P8).*
 
 **How we work (since 28 Nov)**
 
@@ -36,8 +36,8 @@
   - **Step 12 (MP3):** a person runs the app against a server for 10 minutes (Flutter 3.50.1). Best done on the Render service once it's deployed: that is also MP3's "production service in mock mode".
   - **Step 14 and I4.1 need the OpenAI key:** `python eval/redteam.py --record` and `python eval/intent_eval.py --record`, then commit the results with the new `eval/replay/chat` files. Until then 16 chat cases and 20 intent questions show "not run", and P5 has a `[TEAM]` gap for them.
   - **Y4.2:** a device or emulator `integration_test`, the web build's hosting and the signed APK (its key goes in GitHub secrets).
-  - **The proposal:** P3, P4 and P8 (Ayon) aren't drafted; P7 (Arifin) isn't either, and its figures come from `LaMP-AppQuest-market.pdf`, which isn't in the repo. Fill every `[TEAM: …]` in P1, P2, P5 and P6.
-- **Next for whoever picks up:** draft P7 from the market brief, and P3, P4, P8; then the cross-testing pass by people (plan 9.5). Before the repo goes public for submission, get Farhan's answer (I0.6): `docs/PRIOR_WORK.md` and the README declare the import with his OK marked pending.
+  - **The proposal:** P3, P4 and P8 are drafted (PR #68), from the repo only: they quote the demo shop's golden numbers, the eval results and the SMS texts as the server sends them, and only the market figures P1 and P2 already cite. P7 (Arifin) isn't drafted, and its figures come from `LaMP-AppQuest-market.pdf`, which isn't in the repo; P3's "what the usual tools miss" and P8's "where LaMP stands apart" also wait on that brief's part 3. Fill every `[TEAM: …]` in P1–P6 and P8.
+- **Next for whoever picks up:** draft P7 from the market brief; take P4's six screenshots (Y3.5) and design P8; then the cross-testing pass by people (plan 9.5). Before the repo goes public for submission, get Farhan's answer (I0.6): `docs/PRIOR_WORK.md` and the README declare the import with his OK marked pending.
 - **Only a person can do these:** deploying on Render, the MP3 app check, the `--record` runs, Farhan's OK, the video, submitting, and the other website dashboards (the Applink portal, UptimeRobot, GitHub settings).
 - **Before the final push (Stage 5, Step 3):** run the A4.3 history scan again; the commands are on A4.3's line below.
 - **Traps hit tonight:**
@@ -251,7 +251,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 17. [x] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`. · on `main` (PRs #50, #51)
 18. [x] **I3.4 Tenancy tests for every route.** · on `main` (PR #52)
 19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server. · I4.1's code on `main` (PR #57): the golden tests and the red team run on Postgres in CI; the new chat recordings need the OpenAI key. A4.3 on `main` (PR #58): no leaks in the whole history
-20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3). · I4.2 on `main` (PR #61); drafts P1, P2, P5 (PR #65) and P6 (PR #66)
+20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3). · I4.2 on `main` (PR #61); drafts P1, P2, P5 (PR #65), P6 (PR #66), and P3, P4, P8 (PR #68); P7 and the screenshots (Y3.5) still to do
 
 **Done by people, not code:** I0.6 Farhan's written OK; the video (11.1); submitting (Stage 5).
 
@@ -345,7 +345,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **Y3.2** Cash, Plan, Approvals · **[Y]** · on `main` (PR #19)
 - [x] **Y3.3** Ask with the stream parser · **[Y]** · on `main` (PR #21)
 - [x] **Y3.4** Credit record and LaMP Plus screens · **[Y]** · on `main` (PR #20)
-- [ ] **Y3.5** Screenshots for P3, P4, P8 · **[Y]**
+- [ ] **Y3.5** Screenshots for P3, P4, P8 · **[Y]** · the drafts are on `main` (PR #68): `docs/proposal/P3-problem.md`, `P4-solution.md` and `P8-blank-page.md`. P4 marks where its six screenshots go (Today, Scan, Plan; Customers, the family's web card, the drawn SMS phone). The screenshots and P8's design are still to do
 - [ ] **MP4** Phase 1 feature freeze; proposal drafts in · signed off by **[I]**
 
 ## Stage 4: test, fix and record
