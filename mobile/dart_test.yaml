@@ -1,0 +1,3 @@
+tags:
+  server:
+    # Needs a running API: LAMP_LIVE_API=http://127.0.0.1:8765/api/v1 (test/server/).
