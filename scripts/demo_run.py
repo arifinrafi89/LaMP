@@ -75,6 +75,10 @@ def main() -> None:
 
     print("1. Reset to the seed pharmacy")
     api.post("/dev/reset")
+    if api.get(f"{P}/plus")["status"] != "ACTIVE":  # Cash, Plan and Approvals are LaMP Plus screens
+        api.post(f"{P}/plus/subscribe", {"consent": {"price_text": "BDT 50 a month + VAT",
+                                                     "wording_version": "plus-2026-11-28"}})
+        check("LaMP Plus started (the mock's code)", api.post(f"{P}/plus/otp", {"otp": "123456"})["status"], "ACTIVE")
 
     print("2. Owner photographs 2 invoices and 1 sales-book page, then confirms each draft")
     for name in ["invoice_supplier_f", "invoice_supplier_h", "sales_page"]:

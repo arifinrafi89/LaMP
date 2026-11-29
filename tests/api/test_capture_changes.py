@@ -111,7 +111,7 @@ def test_the_same_key_with_another_photo_is_422(client):
     assert post(client, key="key-1", kind="sales_page").status_code == 422  # another kind too
 
 
-def test_a_retry_doesnt_count_as_another_scan(client, api_db):
+def test_a_retry_doesnt_count_as_another_scan(client, free_plan, api_db):
     real_shop(api_db)
     fill_month(api_db, 9)
     assert post(client, key="last-one").status_code == 200
@@ -141,7 +141,7 @@ def test_an_old_key_is_forgotten_after_48_hours(client, api_db):
 
 # --- The free plan's 10 scans a month ---------------------------------------------------------------
 
-def test_the_free_plan_reads_10_a_month(client, api_db):
+def test_the_free_plan_reads_10_a_month(client, free_plan, api_db):
     real_shop(api_db)
     fill_month(api_db, 10)
     r = post(client)

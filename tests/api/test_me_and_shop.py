@@ -43,7 +43,7 @@ def _plus(api_db, status: str) -> None:
 
 # --- GET and PATCH /me -------------------------------------------------------------------
 
-def test_me_for_the_demo_shop(client):
+def test_me_for_the_demo_shop(client, free_plan):
     r = client.get(ME)
     assert r.status_code == 200, r.text
     j = r.json()
@@ -65,13 +65,13 @@ def test_me_on_plus(client, api_db):
 
 @pytest.mark.parametrize("status,shown", [("REG_PENDING", "PENDING"), ("INITIAL", "PENDING"),
                                           ("TEMPORARY_BLOCKED", "BLOCKED"), ("UNREGISTERED", "STOPPED")])
-def test_plus_status_follows_the_mirror(client, api_db, status, shown):
+def test_plus_status_follows_the_mirror(client, free_plan, api_db, status, shown):
     _plus(api_db, status)
     j = client.get(ME).json()
     assert j["plus_status"] == shown and j["plan"] == "free"
 
 
-def test_scans_left_counts_this_months_photos(client, api_db):
+def test_scans_left_counts_this_months_photos(client, free_plan, api_db):
     from app.db.models import Capture
 
     api_db.add(Capture(id="cap-x1", pharmacy_id="green-life", kind="invoice", status="confirmed", extraction={},

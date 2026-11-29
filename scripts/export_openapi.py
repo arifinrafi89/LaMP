@@ -52,6 +52,7 @@ def main() -> None:
 
     with SessionLocal() as db:
         owner = signin.shop_owner(db, "green-life")
+        signin.mirror(db, "plus", "tel:MOCKPLUS-export", "REGISTERED", owner.id)  # Cash, Plan, Approvals are Plus
         s, _ = sessions.create(db, owner, {"id": "export-script", "name": "Export script", "os": "script",
                                            "app_version": "-"})
         token, _ = sessions.access_for(db, owner, s)

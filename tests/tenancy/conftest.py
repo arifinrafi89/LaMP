@@ -94,6 +94,11 @@ def two_shops(owner_headers):
     with TenancySession() as s:
         load_seed(s, with_demo_captures=True)
         ids = add_shop_b(s)
+        from app.auth import signin
+
+        for pid in (A, B):  # both on LaMP Plus, so the Plus screens' routes answer too
+            signin.mirror(s, "plus", f"tel:MOCKPLUS-{pid}", "REGISTERED", signin.shop_owner(s, pid).id)
+        s.commit()
         ids["a_headers"] = owner_headers(s, A)
         ids["b_headers"] = owner_headers(s, B)
     previous = app.dependency_overrides.get(get_db)

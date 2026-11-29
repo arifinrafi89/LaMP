@@ -42,11 +42,21 @@ def anon():
 
 @pytest.fixture
 def client(anon, owner_headers):
-    """Signed in as the owner of green-life (the same client as `anon`, now carrying the
-    owner's bearer token). Lender calls pass headers=lender_headers(...)."""
+    """Signed in as the owner of green-life, on LaMP Plus (the same client as `anon`, now
+    carrying the owner's bearer token). Lender calls pass headers=lender_headers(...)."""
     with TestSession() as s:
+        on_plus(s)
         anon.headers.update(owner_headers(s))
     return anon
+
+
+def on_plus(db, pid: str = "green-life") -> None:
+    """Cash, Plan, Approvals and Ask are LaMP Plus screens: the shop's owner, REGISTERED on the
+    Plus app (what the subscription notification would leave)."""
+    from app.auth import signin
+
+    signin.mirror(db, "plus", f"tel:MOCKPLUS-{pid}", "REGISTERED", signin.shop_owner(db, pid).id)
+    db.commit()
 
 
 @pytest.fixture
@@ -54,3 +64,16 @@ def api_db():
     """A session on the API tests' database."""
     with TestSession() as s:
         yield s
+
+
+@pytest.fixture
+def free_plan(client):
+    """The `client`, back on the free plan: green-life's owner has no Plus mirror row."""
+    from sqlalchemy import delete
+
+    from app.applink.models import Subscriber
+
+    with TestSession() as s:
+        s.execute(delete(Subscriber).where(Subscriber.app == "plus"))
+        s.commit()
+    return client
