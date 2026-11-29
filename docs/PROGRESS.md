@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5).*
 
 **How we work (since 28 Nov)**
 
@@ -241,7 +241,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 17. [x] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`. · on `main` (PRs #50, #51)
 18. [x] **I3.4 Tenancy tests for every route.** · on `main` (PR #52)
 19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server. · I4.1's code on `main` (PR #57): the golden tests and the red team run on Postgres in CI; the new chat recordings need the OpenAI key. A4.3 on `main` (PR #58): no leaks in the whole history
-20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3). · I4.2 on `main` (PR #61)
+20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3). · I4.2 on `main` (PR #61); drafts P1, P2, P5 (PR #65)
 
 **Done by people, not code:** I0.6 Farhan's written OK; the video (11.1); submitting (Stage 5).
 
@@ -254,11 +254,11 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
 | Stage 2: core flows in mock mode | 11 | 11 | 13 |
-| Stage 3: money, Plus, AI, families | 10 | 10 | 16 |
+| Stage 3: money, Plus, AI, families | 11 | 11 | 16 |
 | Stage 4: test, fix, record | 3 | 3 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **53** | **46** | **91** |
+| **All** | **54** | **47** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -325,7 +325,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **I3.2** Credit record: preview, PDF, shares, `/r/{token}`, `on_paid` · **[I]** · on `main` (PR #41)
 - [x] **I3.3** Approvals; `/dev`, `/lenders`, `/consents` unmounted in production · **[I]** · on `main` (PRs #44, #45)
 - [x] **I3.4** Tenancy tests for every route · **[I]** · on `main` (PR #52)
-- [ ] **I3.5** Proposal P1, P2, P5 drafts · **[I]**
+- [x] **I3.5** Proposal P1, P2, P5 drafts · **[I]** · on `main` (PR #65): `docs/proposal/P1-project.md`, `P2-summary.md` and `P5-technical.md` (with the declarations box), and `docs/proposal/README.md`, the 8 pages' index and the rules for each page. They describe what is built, not the idea PDF (no USSD; families join by text). `[TEAM: …]` marks what only the team can fill in: full names, the demo link and code, the final eval numbers
 - [x] **A3.1** CaaS state machine and charging notification · **[A]** · on `main` (PR #38)
 - [x] **A3.2** LaMP Plus: consent, OTP on the Plus app, cancel, entitlements · **[A]** · on `main` (PR #42)
 - [x] **A3.3** Jobs: 8 AM brief, reminders, reconcile, stuck charges, demo reseed · **[A]** · on `main` (PRs #46, #47, #49)
