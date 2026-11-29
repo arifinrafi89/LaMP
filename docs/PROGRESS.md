@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover; Y3.5, the proposal's screenshots).*
 
 **How we work (since 28 Nov)**
 
@@ -264,11 +264,11 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
 | Stage 2: core flows in mock mode | 11 | 11 | 13 |
-| Stage 3: money, Plus, AI, families | 12 | 12 | 16 |
+| Stage 3: money, Plus, AI, families | 13 | 13 | 16 |
 | Stage 4: test, fix, record | 3 | 3 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **55** | **48** | **91** |
+| **All** | **56** | **49** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -345,7 +345,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **Y3.2** Cash, Plan, Approvals · **[Y]** · on `main` (PR #19)
 - [x] **Y3.3** Ask with the stream parser · **[Y]** · on `main` (PR #21)
 - [x] **Y3.4** Credit record and LaMP Plus screens · **[Y]** · on `main` (PR #20)
-- [ ] **Y3.5** Screenshots for P3, P4, P8 · **[Y]**
+- [x] **Y3.5** Screenshots for P3, P4, P8 · **[Y]** · on `main` (PR #70): six in `docs/proposal/screenshots/` (Today, Scan, Plan; Customers, the family's web card, the drawn SMS phone, which is also P8's basic-phone moment), drawn by the app from a real server's answers for the demo shop, so they show the golden numbers. `mobile/test/screenshots/` records the answers and draws them again; its README says how
 - [ ] **MP4** Phase 1 feature freeze; proposal drafts in · signed off by **[I]**
 
 ## Stage 4: test, fix and record

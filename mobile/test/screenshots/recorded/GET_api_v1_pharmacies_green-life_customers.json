@@ -1,0 +1,117 @@
+[
+  {
+    "code": "GL-7KQM-4XPA",
+    "label": "Customer 003",
+    "amount": 6500.0,
+    "since": "2026-09-01",
+    "days_outstanding": 45,
+    "status": "planned",
+    "plan": {
+      "parts": 4,
+      "first_on": "2026-10-29",
+      "schedule": [
+        {
+          "n": 1,
+          "due_on": "2026-10-29",
+          "amount": 1625.0
+        },
+        {
+          "n": 2,
+          "due_on": "2026-11-05",
+          "amount": 1625.0
+        },
+        {
+          "n": 3,
+          "due_on": "2026-11-12",
+          "amount": 1625.0
+        },
+        {
+          "n": 4,
+          "due_on": "2026-11-19",
+          "amount": 1625.0
+        }
+      ]
+    },
+    "sms_status": "ON",
+    "join": {
+      "text": "LAMP GL7KQM4XPA",
+      "to": "21213"
+    },
+    "trusted": false
+  },
+  {
+    "code": "GL-5YBG-6LMS",
+    "label": "Customer 014",
+    "amount": 3500.0,
+    "since": "2026-09-06",
+    "days_outstanding": 40,
+    "status": "no_plan",
+    "plan": null,
+    "sms_status": "NONE",
+    "join": {
+      "text": "LAMP GL5YBG6LMS",
+      "to": "21213"
+    },
+    "trusted": false
+  },
+  {
+    "code": "GL-3VRT-9HWE",
+    "label": "Customer 007",
+    "amount": 4000.0,
+    "since": "2026-09-26",
+    "days_outstanding": 20,
+    "status": "no_plan",
+    "plan": null,
+    "sms_status": "NONE",
+    "join": {
+      "text": "LAMP GL3VRT9HWE",
+      "to": "21213"
+    },
+    "trusted": false
+  },
+  {
+    "code": "GL-8NDC-2JFU",
+    "label": "Customer 011",
+    "amount": 9000.0,
+    "since": "2026-10-04",
+    "days_outstanding": 12,
+    "status": "no_plan",
+    "plan": null,
+    "sms_status": "NONE",
+    "join": {
+      "text": "LAMP GL8NDC2JFU",
+      "to": "21213"
+    },
+    "trusted": false
+  },
+  {
+    "code": "GL-4TZH-8QRK",
+    "label": "Customer 018",
+    "amount": 7000.0,
+    "since": "2026-10-08",
+    "days_outstanding": 8,
+    "status": "no_plan",
+    "plan": null,
+    "sms_status": "NONE",
+    "join": {
+      "text": "LAMP GL4TZH8QRK",
+      "to": "21213"
+    },
+    "trusted": false
+  },
+  {
+    "code": "GL-9WPX-3CVN",
+    "label": "Customer 022",
+    "amount": 8000.0,
+    "since": "2026-10-13",
+    "days_outstanding": 3,
+    "status": "no_plan",
+    "plan": null,
+    "sms_status": "NONE",
+    "join": {
+      "text": "LAMP GL9WPX3CVN",
+      "to": "21213"
+    },
+    "trusted": false
+  }
+]

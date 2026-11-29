@@ -245,9 +245,11 @@ class _Keypad extends StatelessWidget {
                     keyName: 'key-$k',
                     label: k,
                     letters: switch (k) {
-                      '*' => '⌫',
+                      // Plain letters, as on ABC/123: the bundled fonts have no ⌫ or ␣, and the
+                      // web build offline has no font to fall back on.
+                      '*' => 'DEL',
                       '#' => 'ABC/123',
-                      '0' => '␣',
+                      '0' => 'SPACE',
                       '1' => '-',
                       _ => (keyLetters[k] ?? '').replaceAll(RegExp('[0-9]'), ''),
                     },
