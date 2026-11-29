@@ -189,17 +189,39 @@ def _return_claim(db: Session, pid: str, a: m.Action) -> dict:
             "summary": f"Return sent. Your next bills should be BDT {credit:,.0f} lower."}
 
 
+_BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+
+
+def extension_texts(shop: m.Pharmacy, order: m.PlannedOrder, amount: float) -> tuple[str, str]:
+    """The request for more days, in English and Bangla, for the owner to send the supplier
+    from their own phone (plan 2.2, I3.3): LaMP never messages a supplier itself. Only the
+    shop, the order and the amount: nothing about the shop's customers."""
+    new_due = order.due_date + timedelta(days=EXTENSION_DAYS)
+    en = (f"Hello {order.supplier.name}, this is {shop.name}. Could we pay BDT {amount:,.0f} of order "
+          f"{order.ref} {EXTENSION_DAYS} days later, on {new_due.day} {new_due:%b}, instead of "
+          f"{order.due_date.day} {order.due_date:%b}? Thank you.")
+    bn_amount, bn_days = f"{amount:,.0f}".translate(_BN_DIGITS), str(EXTENSION_DAYS).translate(_BN_DIGITS)
+    bn_new = f"{new_due:%d/%m}".translate(_BN_DIGITS)
+    bn = (f"আসসালামু আলাইকুম {order.supplier.name}, আমি {shop.name} থেকে বলছি। অর্ডার {order.ref}-এর "
+          f"৳{bn_amount} কি {bn_days} দিন পরে, {bn_new} তারিখে দিতে পারি? ধন্যবাদ।")
+    return en, bn
+
+
 def _extension_request(db: Session, pid: str, a: m.Action) -> dict:
-    """Send the request (sandbox). The supplier's answer arrives later via
-    POST /dev/simulate/supplier-reply."""
+    """The request is ready for the owner to send from their own phone (`share_text_en`,
+    `share_text_bn`, `supplier_phone`). The supplier's answer is recorded later (in the demo,
+    POST /dev/simulate/supplier-reply); the follow-up deadline starts now."""
     order = _order(db, pid, a.payload)
+    amount = min(float(a.payload.get("amount") or order.total), order.total)
+    en, bn = extension_texts(get_pharmacy(db, pid), order, amount)
     log("T2", "SUPPLIERS", "extension_requested", db, supplier=order.supplier.name, order=order.id,
         days=EXTENSION_DAYS, amount=a.payload.get("amount"))
     from .followups import create_for_extension
 
     create_for_extension(db, pid, a)
-    return {"status": "awaiting_supplier", "order_id": order.id,
-            "summary": f"Request sent. Waiting for {order.supplier.name}."}
+    return {"status": "awaiting_supplier", "order_id": order.id, "share_text_en": en, "share_text_bn": bn,
+            "supplier_phone": order.supplier.phone,
+            "summary": f"Request ready. Send it to {order.supplier.name}, then note their answer."}
 
 
 def supplier_reply(db: Session, aid: str, outcome: str | bool) -> ActionOut:

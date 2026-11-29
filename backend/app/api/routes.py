@@ -78,6 +78,11 @@ router = APIRouter()   # public: health, owner unlock, lender catalogue
 owner = APIRouter()    # /pharmacies/{pid}/*: owner session for that pharmacy
 lender = APIRouter()   # /lenders/{lid}/*: that lender's key
 dev = APIRouter()      # /dev/*: only with DEV_MODE=true
+# LaMP.ai's simulated lenders: the lender catalogue and the owner's consents for them. Like
+# /lenders/{lid}/* and /dev/*, mounted only with DEV_MODE=true (build plan 2.2, I3.3): in
+# production the credit record's share link replaces them until a real lender signs up.
+lenders_demo = APIRouter()
+consents_demo = APIRouter()  # /pharmacies/{pid}/consents*: mounted on the owner router
 
 
 @router.get("/health")
@@ -500,12 +505,12 @@ def set_pause(pid: str, body: PauseIn, db: Session = Depends(get_db)):
 
 # --- Consents and lenders ---------------------------------------------------------------
 
-@owner.get("/pharmacies/{pid}/consents", response_model=list[ConsentOut])
+@consents_demo.get("/pharmacies/{pid}/consents", response_model=list[ConsentOut])
 def list_consents(pid: str, db: Session = Depends(get_db)):
     return engines.list_consents(db, pid)
 
 
-@owner.get("/pharmacies/{pid}/consents/preview", response_model=ConsentPreview)
+@consents_demo.get("/pharmacies/{pid}/consents/preview", response_model=ConsentPreview)
 def consent_preview(pid: str, lender_id: str, scopes: str = "passport.summary", db: Session = Depends(get_db)):
     """What this lender would see with these scopes (comma-separated), before sharing."""
     from app.engines.lenders import consent_preview as preview
@@ -513,17 +518,17 @@ def consent_preview(pid: str, lender_id: str, scopes: str = "passport.summary", 
     return preview(db, pid, lender_id, [s for s in scopes.split(",") if s])
 
 
-@owner.post("/pharmacies/{pid}/consents", response_model=ConsentOut)
+@consents_demo.post("/pharmacies/{pid}/consents", response_model=ConsentOut)
 def grant_consent(pid: str, body: ConsentIn, db: Session = Depends(get_db)):
     return engines.grant_consent(db, pid, body)
 
 
-@owner.delete("/pharmacies/{pid}/consents/{consent_id}")
+@consents_demo.delete("/pharmacies/{pid}/consents/{consent_id}")
 def revoke_consent(pid: str, consent_id: str, db: Session = Depends(get_db)) -> dict:
     return engines.revoke_consent(db, pid, consent_id)
 
 
-@router.get("/lenders", response_model=list[LenderOut])
+@lenders_demo.get("/lenders", response_model=list[LenderOut])
 def list_lenders(db: Session = Depends(get_db)):
     return engines.list_lenders(db)
 
@@ -604,6 +609,9 @@ owner.include_router(customers.router)      # customers: list, add, sales, payme
 owner.include_router(credit_record.router)  # the credit record: BDT 10, PDF, shares (A3.1, I3.2)
 owner.include_router(plus.router)           # LaMP Plus: consent, the Plus app's code, cancel (A3.2)
 
+if settings.dev_mode:  # not mounted at all in production (I3.3); dev_only still checks each call
+    owner.include_router(consents_demo)
+    router.include_router(lenders_demo)
+    router.include_router(lender, dependencies=[Depends(require_lender), Depends(dev_only)])
+    router.include_router(dev, dependencies=[Depends(dev_only)])
 router.include_router(owner, dependencies=[Depends(require_owner)])
-router.include_router(lender, dependencies=[Depends(require_lender)])
-router.include_router(dev, dependencies=[Depends(dev_only)])

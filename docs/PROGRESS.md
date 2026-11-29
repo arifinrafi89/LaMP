@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3 part 1; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -26,9 +26,10 @@
   - **#40 `ayon/fix-callback-test-clock`: merge it first.** `main` went red at 29 Nov 04:00 UTC. `tests/applink/test_applink_callbacks.py` ran its job passes at a fixed `NOW` of that time, and jobs are queued at the real time, so 8 tests stopped finding them. The passes now run at 2100-01-01. Test-only.
   - **#41 `ayon/I3.2-credit-record`** carries the same commit, so its CI is green on its own. Merge #40 first; #41 then merges without conflicts.
   - **#42 `ayon/A3.2-plus`** (flow step 14, part 1) is stacked on #41, with #41's branch as its base. Merge it after #41; GitHub moves its base to `main` when #41's branch is deleted.
-  - **#43 `ayon/I3.1-ask`** (flow step 14, part 2) is stacked on #42 the same way. Merge it last.
+  - **#43 `ayon/I3.1-ask`** (flow step 14, part 2) is stacked on #42 the same way.
+  - **#44 `ayon/I3.3-approvals`** (flow step 15, part 1) is stacked on #43. Merge it last.
 - **Flow step 14 waits on a person with the OpenAI key:** the new chat recordings and `python eval/redteam.py --record` (below). Its code is in #42 and #43.
-- **Next code step for whoever picks up: flow step 15, I3.3** (Approvals; `/dev`, `/lenders` and `/consents` not mounted in production).
+- **Next code step for whoever picks up: flow step 15, part 2, retiring `loan_application`** (plan 2.2: "`loan_application` is retired"). It runs through the funding plan's steps (`engines/funding.py`), the follow-ups' fallback (`followups.py`, `fallback_kind="loan_application"`), the chat's `propose_action` and the approval PIN. In production it already can't succeed, since without `/consents` a loan fails `no_consent` safely. After that: flow step 16, A3.3, the daily jobs.
 - **Open decision, the Plus gate on Cash, Plan and Approvals:** Ask returns 403 `plus_required` on the free plan now (#43), for every shop, demo included: the demo shop starts LaMP Plus through the mock, as the video's 1:00 moment shows. Plan 2.2 says Cash, Plan and Approvals are Plus-only too, and the app already locks them from `/me`'s entitlements, but their routes don't check yet. Gating them means picking the routes and signing the demo shop into Plus in the tests' fixtures (`tests/agents/conftest.py`'s `on_plus` shows how).
 - **Safe retries on the money POSTs, PR #39** (plan 2.1, not a flow step of its own): customer cards, sales and payments; supplier payments; sales days; suppliers, opening cash, stock and expenses; and capture confirm all take the app's `Idempotency-Key`. A retry with the same key and body records nothing twice and gets the first answer; another body or route with that key gets 422; a refused request isn't remembered. In a new money route, wrap the work: `idempotency.once(db, pid, idempotency_key, route, body, work)`, with `idempotency_key: str | None = idempotency.header()`.
 - **Only a person can do these:** the 10-minute app check for MP3 (Flutter 3.50.1 needed), and everything parked on website dashboards.
@@ -139,6 +140,11 @@
   - **Held answers** were already logged as `answer_blocked_untraced` with the figures and not the text, so that event stays.
   - **`eval/redteam.py` runs again:** it had signed in through the retired PIN unlock and crashed at case A1. It now signs in with a bearer token on Plus. New model-free cases: A11 (another shop's id in the chat body: 404) and A12 (Ask on the free plan: 403). B2 now guesses the approval PIN. In replay, all 20 model-free cases hold.
   - **The chat attacks need recording.** C1–C8 (from LaMP.ai) and the plan's eight new ones, C9–C16, have no recordings in `eval/replay/chat`, here or in LaMP.ai, so they show "not run". Someone with the OpenAI key runs `python eval/redteam.py --record` once (team test data only) and commits the recordings and `eval/redteam_results.*`. The committed results files are still LaMP.ai's recorded run (26 of 26); they weren't overwritten with "not run".
+- **I3.3 part 1 (flow step 15), PR #44:**
+  - **Approving a request for more days** returns `result.share_text_en`, `share_text_bn` and `supplier_phone`, which the app's Approvals screen already reads. The owner sends the message from their own phone; LaMP never messages a supplier. The text names the supplier, the shop, the order and the amount (never more than the order), and the new date 20 days later. It says nothing about customers. `actions.extension_texts` writes both languages.
+  - **Not mounted in production:** `/dev/*`, `/lenders`, `/lenders/{lid}/*` and `/pharmacies/{pid}/consents*` are included only when `DEV_MODE=true` at startup (`routes.py`: `lenders_demo`, `consents_demo`), and `dev_only` still checks each call. `tests/api/test_approvals_i33.py` imports the app in a subprocess with `DEV_MODE=false` and finds none of them.
+  - `scripts/export_openapi.py` now sets `DEV_MODE` before importing the app, so the contract still describes the demo routes. Regenerating it only reorders those paths, so `contracts/openapi.json` wasn't changed.
+  - **Not built:** an owner route to record the supplier's answer in one tap (plan 1.3). The app has no button for it yet, and the demo still uses `/dev/simulate/supplier-reply`.
 - **Traps hit today:**
   - **Tests with a fixed clock go stale.** Run job passes at a far-future time (`runner.run_due(factory, datetime(2100, 1, 1))`), never at a fixed "now" that the real clock will pass. That is what turned `main` red (PR #40).
   - `pytest tests/engines` alone fails `test_parts_due_lists_each_part_on_its_day` (no `family_contact` table): the engines' `db` fixture only gets the applink tables once some other test has imported their models. It passes in the whole suite, and the same happens on `main`.
@@ -180,7 +186,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 12. [ ] **MP3 locally:** sign in (mock OTP), set up a shop, scan a demo bill, and Today shows the figures, with the app against a local server. · server half on `main` (PR #37, an API walk-through test); the app run by a person is still to do
 13. [x] **A3.1 + I3.2 Credit record:** the CaaS state machine and charging notification; preview, PDF, shares, `/r/{token}`, `on_paid`. · on `main` (PRs #38, #41)
 14. [ ] **A3.2 + I3.1 LaMP Plus and Ask:** consent, the OTP on the Plus app, cancel, entitlements; chat with `pid` from the session, the Plus gate, per-shop budget. · A3.2 on `main` (PR #42); I3.1's code on `main` (PR #43); the new recordings and the red team's `--record` run need a person with the OpenAI key
-15. [ ] **I3.3 Approvals;** `/dev`, `/lenders` and `/consents` not mounted in production.
+15. [ ] **I3.3 Approvals;** `/dev`, `/lenders` and `/consents` not mounted in production. · part 1 on `main` (PR #44): the supplier message, and those routes only with `DEV_MODE`; retiring `loan_application` still to do
 16. [ ] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed.
 17. [ ] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`.
 18. [ ] **I3.4 Tenancy tests for every route.**
@@ -267,7 +273,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 
 - [ ] **I3.1** Chat: session `pid`, Plus gate, budget, recordings, red-team cases · **[I]** · code on `main` (PR #43): session `pid`, the Plus gate, the monthly allowance, 8 new red-team cases; the recordings wait for the OpenAI key
 - [x] **I3.2** Credit record: preview, PDF, shares, `/r/{token}`, `on_paid` · **[I]** · on `main` (PR #41)
-- [ ] **I3.3** Approvals; `/dev`, `/lenders`, `/consents` unmounted in production · **[I]**
+- [ ] **I3.3** Approvals; `/dev`, `/lenders`, `/consents` unmounted in production · **[I]** · part 1 on `main` (PR #44); retiring `loan_application` still to do
 - [ ] **I3.4** Tenancy tests for every route · **[I]**
 - [ ] **I3.5** Proposal P1, P2, P5 drafts · **[I]**
 - [x] **A3.1** CaaS state machine and charging notification · **[A]** · on `main` (PR #38)
