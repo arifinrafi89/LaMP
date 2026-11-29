@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; step 17, account and support routes; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18, account routes and tenancy tests; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -33,10 +33,11 @@
   - **#47 `ayon/A3.3-reconcile-sweep`** (flow step 16, part 2) is stacked on #46.
   - **#49 `ayon/A3.3-demo-reseed`** (flow step 16, part 3) is stacked on #47.
   - **#50 `ayon/17-account-support`** (flow step 17, part 1) is stacked on #49.
-  - **#51 `ayon/17-me-export-delete`** (flow step 17, part 2) is stacked on #50. Merge it last.
+  - **#51 `ayon/17-me-export-delete`** (flow step 17, part 2) is stacked on #50.
+  - **#52 `ayon/I3.4-tenancy`** (flow step 18) is stacked on #51. Merge it last.
   - **#48 lands #42–#45 on `main`.** Those four were merged into their stacked base branches, not into `main`, because their bases were never deleted. Merge #48 first. Then, for each next PR, change its base to `main` before merging it, or delete the branch under it.
 - **Flow step 14 waits on a person with the OpenAI key:** the new chat recordings and `python eval/redteam.py --record` (below). Its code is in #42 and #43.
-- **Next code step for whoever picks up: flow step 18, I3.4,** tenancy tests for every route (plan 9.3). Every core route is now built: `contract.py` holds only the "A" lines, each served by its package.
+- **Next for whoever picks up: flow step 19, the Stage 4 checks:** the cross-testing pass (plan 9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 the secret scan of the whole history (`server.yml` already runs gitleaks on every push); Y4.2 integration tests against a local server. Most of it needs people, or the OpenAI key for the red team's `--record`.
   - **Still open from A3.3:** LaMP Plus's `renews_on`. The reconcile already reads `getSubscriberChargingInfo`; keeping `lastChargedDate` needs a column on `subscriber` (an applink migration).
 - **Open decision, the Plus gate on Cash, Plan and Approvals:** Ask returns 403 `plus_required` on the free plan now (#43), for every shop, demo included: the demo shop starts LaMP Plus through the mock, as the video's 1:00 moment shows. Plan 2.2 says Cash, Plan and Approvals are Plus-only too, and the app already locks them from `/me`'s entitlements, but their routes don't check yet. Gating them means picking the routes and signing the demo shop into Plus in the tests' fixtures (`tests/agents/conftest.py`'s `on_plus` shows how).
 - **Safe retries on the money POSTs, PR #39** (plan 2.1, not a flow step of its own): customer cards, sales and payments; supplier payments; sales days; suppliers, opening cash, stock and expenses; and capture confirm all take the app's `Idempotency-Key`. A retry with the same key and body records nothing twice and gets the first answer; another body or route with that key gets 422; a refused request isn't remembered. In a new money route, wrap the work: `idempotency.once(db, pid, idempotency_key, route, body, work)`, with `idempotency_key: str | None = idempotency.header()`.
@@ -183,6 +184,10 @@
   - **Undo:** signing in again before `erase_on` cancels the request and brings the shop back (`signin.owner_for` calls `account.undo_delete`). Families must text LAMP again.
   - **Erase:** `account.erase` runs at 04:00 Dhaka (`account.erase`). It removes the shop's rows (`reseed.wipe_shop`), then the owner's consents, sessions, OTP challenges, mirror rows, exports and reports, then the owner and the shop. The `deletion_request` row stays as the record.
   - **Trap:** `wipe_shop` deletes every table with a `pharmacy_id`, so tables that must survive go in `reseed.KEEP`: `deletion_request` and `support_report`.
+- **I3.4, tenancy tests for every route (flow step 18), PR #52:**
+  - **Item 3, the child ids** (`tests/tenancy/test_tenancy_swapped_ids.py`): every built owner route that takes an id besides `pid` is called with A's token, A's shop and B's capture, action, order, card code, charge, share, consent or supplier. Each answers 404 with nothing of B's in the body; the counter route answers its usual 403 `join_by_text` while masking is on. 15 routes today, and a new one is picked up on its own.
+  - **Item 6, callbacks and jobs** (`test_tenancy_jobs.py`): a text with B's code links only B's card, which closes the A2.2 gap noted above. The 8 AM SMS reaches each owner with their own shop's cash.
+  - Items 1, 2 and 4 were already covered (`test_tenancy_routes.py`), on Postgres too in CI. Item 5 is Phase 2 (row-level security). The chat half of item 4 is red-team case C9, waiting for `--record`.
 - **Traps hit today:**
   - **Tests with a fixed clock go stale.** Run job passes at a far-future time (`runner.run_due(factory, datetime(2100, 1, 1))`), never at a fixed "now" that the real clock will pass. That is what turned `main` red (PR #40).
   - `pytest tests/engines` alone fails `test_parts_due_lists_each_part_on_its_day` (no `family_contact` table): the engines' `db` fixture only gets the applink tables once some other test has imported their models. It passes in the whole suite, and the same happens on `main`.
@@ -227,7 +232,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 15. [x] **I3.3 Approvals;** `/dev`, `/lenders` and `/consents` not mounted in production. · on `main` (PRs #44, #45)
 16. [x] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed. · on `main` (PRs #46, #47, #49); Plus's `renews_on` still open
 17. [x] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`. · on `main` (PRs #50, #51)
-18. [ ] **I3.4 Tenancy tests for every route.**
+18. [x] **I3.4 Tenancy tests for every route.** · on `main` (PR #52)
 19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server.
 20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3).
 
@@ -242,11 +247,11 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
 | Stage 2: core flows in mock mode | 11 | 11 | 13 |
-| Stage 3: money, Plus, AI, families | 9 | 9 | 16 |
+| Stage 3: money, Plus, AI, families | 10 | 10 | 16 |
 | Stage 4: test, fix, record | 1 | 1 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **50** | **43** | **91** |
+| **All** | **51** | **44** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -312,7 +317,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [ ] **I3.1** Chat: session `pid`, Plus gate, budget, recordings, red-team cases · **[I]** · code on `main` (PR #43): session `pid`, the Plus gate, the monthly allowance, 8 new red-team cases; the recordings wait for the OpenAI key
 - [x] **I3.2** Credit record: preview, PDF, shares, `/r/{token}`, `on_paid` · **[I]** · on `main` (PR #41)
 - [x] **I3.3** Approvals; `/dev`, `/lenders`, `/consents` unmounted in production · **[I]** · on `main` (PRs #44, #45)
-- [ ] **I3.4** Tenancy tests for every route · **[I]**
+- [x] **I3.4** Tenancy tests for every route · **[I]** · on `main` (PR #52)
 - [ ] **I3.5** Proposal P1, P2, P5 drafts · **[I]**
 - [x] **A3.1** CaaS state machine and charging notification · **[A]** · on `main` (PR #38)
 - [x] **A3.2** LaMP Plus: consent, OTP on the Plus app, cancel, entitlements · **[A]** · on `main` (PR #42)
