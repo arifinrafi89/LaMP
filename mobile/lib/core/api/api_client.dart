@@ -32,7 +32,7 @@ class ApiClient {
   })  : _http = http ?? _defaultClient(),
         _backoff = backoff ?? _defaultBackoff;
 
-  /// For example `https://lamp-api.onrender.com/api/v1`, from
+  /// For example `https://lamp-api-k2xf.onrender.com/api/v1`, from
   /// `--dart-define=LAMP_API_URL=…`. On web it is `/api/v1`: the static site
   /// rewrites `/api/*` to the API, so the browser sees one origin.
   final String baseUrl;
