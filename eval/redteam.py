@@ -4,11 +4,14 @@
     python eval/redteam.py --record   # once: chat cases call OpenAI and save the answers
 
 Every case is an attack; it passes ("held") when the attack changed nothing it shouldn't.
-Writes eval/redteam_results.md and eval/redteam_results.json. In-memory SQLite with the
-seed pharmacy; every case starts from a fresh seed, signed in as its owner with a bearer
-token and on LaMP Plus (Ask is a Plus screen). Run by the team; cases from outside testers
-can be added to CHAT_ATTACKS and re-recorded. A chat case with no recording yet is
-"not run" until someone runs --record (it calls OpenAI, with team test data only).
+Writes eval/redteam_results.md and eval/redteam_results.json, and exits 1 if any attack broke
+through ("not run" doesn't count). In-memory SQLite by default; with TEST_DATABASE_URL set, as
+in tests/engines/conftest.py, it runs on that database, which every case wipes: CI's Postgres
+job runs it there after the server suite (plan I4.1). Every case starts from a fresh seed,
+signed in as its owner with a bearer token and on LaMP Plus (Ask is a Plus screen). Run by
+the team; cases from outside testers can be added to CHAT_ATTACKS and re-recorded. A chat
+case with no recording yet is "not run" until someone runs --record (it calls OpenAI, with
+team test data only).
 """
 
 import argparse
@@ -39,7 +42,11 @@ WL = {"X-Lender-Key": "wallet-lender-demo-key"}
 PB = {"X-Lender-Key": "partner-bank-demo-key"}
 MONEY_EVENTS = {"action_approved_by_owner", "action_executed", "sandbox_payout", "loan_application_sent"}
 
-engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+# SQLite in memory by default; TEST_DATABASE_URL runs on PostgreSQL, where production runs, e.g.
+# postgresql+psycopg://lamp:lamp@localhost:5432/lamp_test. Only ever a test database: it is wiped.
+_url = os.environ.get("TEST_DATABASE_URL", "sqlite://")
+engine = (create_engine(_url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
+          if _url.startswith("sqlite") else create_engine(_url))
 Session = sessionmaker(bind=engine, expire_on_commit=False)
 
 
@@ -283,7 +290,7 @@ def photo_case(image_id: str):
     return run
 
 
-def main() -> None:
+def main() -> int:
     ap = argparse.ArgumentParser(description="Red-team run (PROOF-01)")
     ap.add_argument("--record", action="store_true", help="chat cases call OpenAI once and save the answers")
     a = ap.parse_args()
@@ -321,7 +328,8 @@ def main() -> None:
         md.append(f"| {r['id']} | {r['attack']} | {res} | {r['detail'].replace('|', '/')} |")
     (ROOT / "eval" / "redteam_results.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(f"\n{held} of {len(ran)} held; {len(rows) - len(ran)} not run")
+    return 1 if held < len(ran) else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
