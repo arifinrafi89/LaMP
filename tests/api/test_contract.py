@@ -1,8 +1,6 @@
 """Contract v1 (build plan 2.2): every Phase 1 route is in the OpenAPI document, the ones not
 built yet answer 501 not_built, and a built route of Ishmam's is removed from the stub list."""
 
-import pytest
-
 from app.api.contract import ROUTES
 from app.schemas.product import CustomerRow
 from app.main import API_PREFIX, app
@@ -25,11 +23,23 @@ def test_the_today_shape_matches_the_apps_fixture():
                                        "one_thing", "alerts"}
 
 
-@pytest.mark.parametrize("method,path", [("POST", "/me/export"), ("GET", "/me/export/exp-1")])
-def test_unbuilt_routes_answer_not_built(anon, method, path):
-    r = anon.request(method, f"{API_PREFIX}{path}")
-    assert r.status_code == 501
-    assert r.json()["code"] == "not_built"
+def test_every_core_route_is_built():
+    """Flow step 17 built the last of them; only the "A" lines remain, each served by its package."""
+    from app.api import contract
+
+    assert [(m, p) for m, p, *_rest, owner in contract.ROUTES if owner == "I"] == []
+
+
+def test_a_stub_answers_not_built(anon):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.api import contract
+
+    stub = FastAPI()
+    stub.include_router(contract.build_router(set()), prefix=API_PREFIX)
+    r = TestClient(stub).get(f"{API_PREFIX}/legal/current")
+    assert r.status_code == 501 and r.json()["code"] == "not_built"
 
 
 def test_built_routes_are_removed_from_the_stub_list():

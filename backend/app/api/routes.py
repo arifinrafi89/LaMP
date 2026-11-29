@@ -71,7 +71,7 @@ from app.auth import sessions
 
 from . import examples as ex
 from . import idempotency
-from . import credit_record, customers, me, money, plus, setup, shop, support
+from . import account, credit_record, customers, me, money, plus, setup, shop, support
 from .deps import Caller, dev_only, require_lender, require_owner
 
 router = APIRouter()   # public: health, owner unlock, lender catalogue
@@ -610,6 +610,7 @@ owner.include_router(credit_record.router)  # the credit record: BDT 10, PDF, sh
 owner.include_router(plus.router)           # LaMP Plus: consent, the Plus app's code, cancel (A3.2)
 owner.include_router(support.owner_router)  # /usage (flow step 17)
 router.include_router(support.router)        # /app/config, /support/reports, /telemetry/events
+router.include_router(account.router)        # /me/export, /me/delete (flow step 17)
 
 if settings.dev_mode:  # not mounted at all in production (I3.3); dev_only still checks each call
     owner.include_router(consents_demo)

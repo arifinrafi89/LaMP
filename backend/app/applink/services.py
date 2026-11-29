@@ -28,6 +28,7 @@ ours, no Applink rule leaks out. Built so far:
     submit_plus_otp(db, owner, shop, otp)         -> PlusOut dict
     stop_plus(db, owner, shop)                    -> PlusOut dict
 """
+import logging
 from datetime import date
 
 from sqlalchemy import select
@@ -283,3 +284,28 @@ def submit_plus_otp(db: Session, owner, shop, code: str) -> dict:
 
 def stop_plus(db: Session, owner, shop) -> dict:
     return plus.cancel(db, owner, shop)
+
+
+def on_owner_deleted(db: Session, owner, shop) -> None:
+    """The owner asked to delete their account (plan 1.4 A, 13.3): their families stop getting
+    SMS (each phone is unsubscribed unless it follows another shop's card), LaMP Plus is
+    cancelled, and the owner's core subscription ends. Best effort: a refusal is logged and
+    never raised, since the account closes either way."""
+    if shop is not None:
+        for c in list(db.scalars(select(FamilyContact).where(FamilyContact.pharmacy_id == shop.id,
+                                                             FamilyContact.sms_status.in_(("ON", "PENDING"))))):
+            try:
+                stop_family_sms(db, shop.id, c.card_code, "the pharmacy closed its LaMP account")
+            except ApiProblem:
+                _log.warning("account deletion: a family's SMS couldn't be stopped")
+    try:
+        plus.cancel(db, owner, shop)
+    except ApiProblem:
+        _log.warning("account deletion: LaMP Plus couldn't be cancelled at Banglalink")
+    if owner.subscriber_ref:
+        reply = sms.client(shop.kind if shop else None).unsubscribe("core", owner.subscriber_ref)
+        if reply.timed_out or not reply.ok:
+            _log.warning("account deletion: the core unsubscribe answered %s", reply.status_code or "nothing")
+
+
+_log = logging.getLogger("lamp.applink.services")

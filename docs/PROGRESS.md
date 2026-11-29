@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; step 17 part 1; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; step 17, account and support routes; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -32,13 +32,11 @@
   - **#46 `ayon/A3.3-daily-jobs`** (flow step 16, part 1) is stacked on #45.
   - **#47 `ayon/A3.3-reconcile-sweep`** (flow step 16, part 2) is stacked on #46.
   - **#49 `ayon/A3.3-demo-reseed`** (flow step 16, part 3) is stacked on #47.
-  - **#50 `ayon/17-account-support`** (flow step 17, part 1) is stacked on #49. Merge it last.
+  - **#50 `ayon/17-account-support`** (flow step 17, part 1) is stacked on #49.
+  - **#51 `ayon/17-me-export-delete`** (flow step 17, part 2) is stacked on #50. Merge it last.
   - **#48 lands #42–#45 on `main`.** Those four were merged into their stacked base branches, not into `main`, because their bases were never deleted. Merge #48 first. Then, for each next PR, change its base to `main` before merging it, or delete the branch under it.
 - **Flow step 14 waits on a person with the OpenAI key:** the new chat recordings and `python eval/redteam.py --record` (below). Its code is in #42 and #43.
-- **Next code step for whoever picks up: flow step 17, part 2, `/me` export and delete** (plan 2.2, 13.3):
-  - `POST /me/export` → 202 `{export_id}`, then `GET /me/export/{id}` → `{status, download_url}`: a zip of CSV and the PDF, without family phone numbers, kept in `stored_file` (`kind=export`) behind a 10-minute link;
-  - `POST /me/delete {confirm: "DELETE"}` → 202: sessions end at once, the Applink unregister runs (core, Plus and the shop's families), and a job erases the data after the 7-day undo window. Signing in again inside the window keeps the account (`signin.owner_for` already does that).
-  - Their stubs are the last three lines in `contract.py`, apart from the A ones.
+- **Next code step for whoever picks up: flow step 18, I3.4,** tenancy tests for every route (plan 9.3). Every core route is now built: `contract.py` holds only the "A" lines, each served by its package.
   - **Still open from A3.3:** LaMP Plus's `renews_on`. The reconcile already reads `getSubscriberChargingInfo`; keeping `lastChargedDate` needs a column on `subscriber` (an applink migration).
 - **Open decision, the Plus gate on Cash, Plan and Approvals:** Ask returns 403 `plus_required` on the free plan now (#43), for every shop, demo included: the demo shop starts LaMP Plus through the mock, as the video's 1:00 moment shows. Plan 2.2 says Cash, Plan and Approvals are Plus-only too, and the app already locks them from `/me`'s entitlements, but their routes don't check yet. Gating them means picking the routes and signing the demo shop into Plus in the tests' fixtures (`tests/agents/conftest.py`'s `on_plus` shows how).
 - **Safe retries on the money POSTs, PR #39** (plan 2.1, not a flow step of its own): customer cards, sales and payments; supplier payments; sales days; suppliers, opening cash, stock and expenses; and capture confirm all take the app's `Idempotency-Key`. A retry with the same key and body records nothing twice and gets the first answer; another body or route with that key gets 422; a refused request isn't remembered. In a new money route, wrap the work: `idempotency.once(db, pid, idempotency_key, route, body, work)`, with `idempotency_key: str | None = idempotency.header()`.
@@ -178,6 +176,13 @@
   - `GET /pharmacies/{pid}/usage`: the plan, scans this month, the scan limit (none for demo shops), and AI spent and allowed this month in BDT (`USD_TO_BDT`, 120). The free plan's allowance is USD 0.01 and Plus's is USD 0.10.
   - `POST /support/reports`: 5 an hour per IP. It names the shop and owner when the caller is signed in; a stale token still files the report, anonymously. The message is kept for the team and never logged. History gets `support_report`, and the admin is notified.
   - `POST /telemetry/events`: 120 batches an hour per IP. It keeps only daily counts by name, screen and app version (`X-App-Version`). A name that isn't one of the app's own lower-case words is dropped, so no free text is ever stored.
+- **Flow step 17 part 2, `/me` export and delete, PR #51:** `engines/account.py`, `api/account.py`, `services.on_owner_deleted`; core migration `0009` (`data_export`, `deletion_request`).
+  - **Export:** `POST /me/export` answers 202, and the `account.export` job builds a zip into `stored_file` (`kind=export`). It holds one CSV per shop table plus `credit-record.pdf`, but no `family_contact` or SMS rows, and no hashes, sealed values, tokens or Applink ids.
+  - **The link:** `GET /me/export/{id}` gives `download_url`, a sealed token (purpose `export.link`) that names the export and expires after 10 minutes. `/me/export/{id}/file?t=` needs no bearer token. Another owner's export is 404.
+  - **Delete:** `POST /me/delete {confirm: "DELETE"}` answers 202 `{erase_on}`. Every session ends at once, and the owner and shop are marked deleted. `on_owner_deleted` stops the families' SMS, cancels Plus and unsubscribes the owner's core app, best effort. The demo shop can't be deleted (409).
+  - **Undo:** signing in again before `erase_on` cancels the request and brings the shop back (`signin.owner_for` calls `account.undo_delete`). Families must text LAMP again.
+  - **Erase:** `account.erase` runs at 04:00 Dhaka (`account.erase`). It removes the shop's rows (`reseed.wipe_shop`), then the owner's consents, sessions, OTP challenges, mirror rows, exports and reports, then the owner and the shop. The `deletion_request` row stays as the record.
+  - **Trap:** `wipe_shop` deletes every table with a `pharmacy_id`, so tables that must survive go in `reseed.KEEP`: `deletion_request` and `support_report`.
 - **Traps hit today:**
   - **Tests with a fixed clock go stale.** Run job passes at a far-future time (`runner.run_due(factory, datetime(2100, 1, 1))`), never at a fixed "now" that the real clock will pass. That is what turned `main` red (PR #40).
   - `pytest tests/engines` alone fails `test_parts_due_lists_each_part_on_its_day` (no `family_contact` table): the engines' `db` fixture only gets the applink tables once some other test has imported their models. It passes in the whole suite, and the same happens on `main`.
@@ -221,7 +226,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 14. [ ] **A3.2 + I3.1 LaMP Plus and Ask:** consent, the OTP on the Plus app, cancel, entitlements; chat with `pid` from the session, the Plus gate, per-shop budget. · A3.2 on `main` (PR #42); I3.1's code on `main` (PR #43); the new recordings and the red team's `--record` run need a person with the OpenAI key
 15. [x] **I3.3 Approvals;** `/dev`, `/lenders` and `/consents` not mounted in production. · on `main` (PRs #44, #45)
 16. [x] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed. · on `main` (PRs #46, #47, #49); Plus's `renews_on` still open
-17. [ ] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`. · part 1 on `main` (PR #50): all but `/me` export and delete
+17. [x] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`. · on `main` (PRs #50, #51)
 18. [ ] **I3.4 Tenancy tests for every route.**
 19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server.
 20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3).
