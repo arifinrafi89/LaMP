@@ -7,7 +7,7 @@ LaMP uses **four Applink APIs on two Applink apps**, and each does a job the pro
 | API | Calls | What it does in LaMP |
 |---|---|---|
 | **OTP** | `/otp/request`, `/otp/verify` | The owner signs in with a Banglalink number and a 6-digit code; the same, on the Plus app, starts LaMP Plus |
-| **Subscription** | `/subscription/send`, the subscription notification, `getSubscriberChargingInfo`, `query-base` | Families join LaMP for free by text; owners pay BDT 50 a month for Plus. The notification turns features on and off; a nightly reconcile checks every subscriber |
+| **Subscription** | `/subscription/send`, the subscription notification, `getSubscriberChargingInfo` | Families join LaMP for free by text; owners pay BDT 50 a month for Plus. The notification turns features on and off; a nightly reconcile checks every subscriber |
 | **CaaS** | `/caas/direct/debit`, `/caas/otp/verify`, the charging notification | The BDT 10 credit record, charged to the owner's mobile balance and confirmed with a code |
 | **SMS** | `/sms/send`, incoming SMS on 21213 (keyword `lamp`), delivery reports | The families' join, balance and help replies, their card, plan and reminder texts, and the owner's 8 AM cash summary |
 
