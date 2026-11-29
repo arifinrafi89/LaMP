@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -38,6 +38,7 @@
   - **#53 lands #46, #47 and #49 on `main`.** Those three were merged into their stacked bases, as #42–#45 were. **From #50 on, every PR targets `main` directly**: its diff shows the earlier unmerged commits until they land, but nothing can be stranded. Merge in order: #53, #50, #51, #52, then #54.
   - **#54 `ayon/plus-gate`:** the Plus gate on Cash, Plan and Approvals (below).
   - **#55 `ayon/plus-renews-on`:** Plus's renewal date. It targets `main`; merge it after #54.
+  - **#56 `ayon/Y4.2-live-server`:** the app against a local server (below). Merge it after #55.
   - **#48 lands #42–#45 on `main`.** Those four were merged into their stacked base branches, not into `main`, because their bases were never deleted. Merge #48 first. Then, for each next PR, change its base to `main` before merging it, or delete the branch under it.
 - **Flow step 14 waits on a person with the OpenAI key:** the new chat recordings and `python eval/redteam.py --record` (below). Its code is in #42 and #43.
 - **Next for whoever picks up: flow step 19, the Stage 4 checks:** the cross-testing pass (plan 9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 the secret scan of the whole history (`server.yml` already runs gitleaks on every push); Y4.2 integration tests against a local server. Most of it needs people, or the OpenAI key for the red team's `--record`.
@@ -195,6 +196,10 @@
   - **Item 6, callbacks and jobs** (`test_tenancy_jobs.py`): a text with B's code links only B's card, which closes the A2.2 gap noted above. The 8 AM SMS reaches each owner with their own shop's cash.
   - Items 1, 2 and 4 were already covered (`test_tenancy_routes.py`), on Postgres too in CI. Item 5 is Phase 2 (row-level security). The chat half of item 4 is red-team case C9, waiting for `--record`.
 - **Plus's renewal date, PR #55:** applink migration `a007` adds `subscriber.last_charged_on`. The nightly reconcile keeps Banglalink's `lastChargedDate` when `lastChargedAmount` is above 0, and `GET /plus` shows `renews_on` a month later (clamped to the month's last day) while Plus is ACTIVE. Until the first reconcile after a charge, `renews_on` stays null.
+- **Y4.2, the app against a local server, PR #56:** `mobile/test/server/live_server_test.dart`, tagged `server` and skipped unless `LAMP_LIVE_API` is set.
+  - It walks a new owner through a real server in mock mode, using the app's own `ApiClient` (real HTTP) and model parsers: sign-in, consents, the shop's setup, Today, Stock, a customer with a plan, LaMP Plus with the mock's code, Cash, Plan, Approvals, the credit record's preview, and the devices.
+  - A new CI job in `server.yml`, "the app against a local server", starts uvicorn on SQLite and runs it on every PR. To run it locally: `cd backend && alembic upgrade heads && uvicorn app.main:app --port 8765` (with `DEV_MODE=true APPLINK_MODE=mock LLM_MODE=replay` and a SQLite `DATABASE_URL`), then `LAMP_LIVE_API=http://127.0.0.1:8765/api/v1 flutter test test/server`.
+  - **Not covered:** a Flutter `integration_test` on a device or emulator (screens and taps). This machine has neither, and it's still part of Y4.2, with the web build and the signed APK.
 - **Traps hit today:**
   - **Tests with a fixed clock go stale.** Run job passes at a far-future time (`runner.run_due(factory, datetime(2100, 1, 1))`), never at a fixed "now" that the real clock will pass. That is what turned `main` red (PR #40).
   - `pytest tests/engines` alone fails `test_parts_due_lists_each_part_on_its_day` (no `family_contact` table): the engines' `db` fixture only gets the applink tables once some other test has imported their models. It passes in the whole suite, and the same happens on `main`.
@@ -345,7 +350,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [ ] **A4.2** Sandbox checklist run 2 · **[A]**
 - [ ] **A4.3** Secret scan of the whole history · **[A]**
 - [x] **Y4.1** Settings, Help, report a problem, the SMS phone mock-up · **[Y]** · on `main` (PR #22: Settings, Help, the update gate, the drawn SMS phone)
-- [ ] **Y4.2** Web build on Render, signed APK, integration tests · **[Y]**
+- [ ] **Y4.2** Web build on Render, signed APK, integration tests · **[Y]** · the app's client against a local server in CI (PR #56); device tests, the web build and the APK still to do
 - [ ] **I4.1** Eval, red team, golden tests on Postgres · **[I]**
 - [ ] **I4.2** README declarations · **[I]**
 - [ ] **I4.3** Proposal compiled · **[I]**
