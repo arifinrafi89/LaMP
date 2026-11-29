@@ -46,6 +46,7 @@ def _drop_alembic_version(engine) -> None:
 @pytest.fixture(autouse=True)
 def clean_registry():
     handlers, schedule = dict(registry.HANDLERS), list(scheduler.SCHEDULE)
+    scheduler.SCHEDULE.clear()  # each test schedules its own; the real daily jobs (A3.3) wait
     runner._last_beat = None
     yield
     registry.HANDLERS.clear()

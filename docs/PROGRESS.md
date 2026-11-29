@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; handover).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3 part 1, the 8 AM brief and reminders; handover).*
 
 **How we work (since 28 Nov)**
 
@@ -28,9 +28,13 @@
   - **#42 `ayon/A3.2-plus`** (flow step 14, part 1) is stacked on #41, with #41's branch as its base. Merge it after #41; GitHub moves its base to `main` when #41's branch is deleted.
   - **#43 `ayon/I3.1-ask`** (flow step 14, part 2) is stacked on #42 the same way.
   - **#44 `ayon/I3.3-approvals`** (flow step 15, part 1) is stacked on #43.
-  - **#45 `ayon/I3.3-retire-loans`** (flow step 15, part 2) is stacked on #44. Merge it last.
+  - **#45 `ayon/I3.3-retire-loans`** (flow step 15, part 2) is stacked on #44.
+  - **#46 `ayon/A3.3-daily-jobs`** (flow step 16, part 1) is stacked on #45. Merge it last.
 - **Flow step 14 waits on a person with the OpenAI key:** the new chat recordings and `python eval/redteam.py --record` (below). Its code is in #42 and #43.
-- **Next code step for whoever picks up: flow step 16, A3.3,** the jobs that run every day: 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed. The job runner (A1.3) has no job kinds yet; `scheduler.daily(kind, "HH:MM")` is the hook.
+- **Next code step for whoever picks up: flow step 16, part 2, the rest of A3.3:**
+  - **the nightly reconcile** at 02:00: `getSubscriberChargingInfo` in batches of 10 for every `subscriber` row not confirmed for 7 days (plan 3.3). That also gives LaMP Plus its `renews_on`;
+  - **a sweep for stuck charges:** today `caas._expire_if_stale` only runs when the app polls a charge;
+  - **the demo reseed**, which replaces `_auto_reset` in `main.py`. Re-seed the demo shop alone, never `load_seed` next to real shops.
 - **Open decision, the Plus gate on Cash, Plan and Approvals:** Ask returns 403 `plus_required` on the free plan now (#43), for every shop, demo included: the demo shop starts LaMP Plus through the mock, as the video's 1:00 moment shows. Plan 2.2 says Cash, Plan and Approvals are Plus-only too, and the app already locks them from `/me`'s entitlements, but their routes don't check yet. Gating them means picking the routes and signing the demo shop into Plus in the tests' fixtures (`tests/agents/conftest.py`'s `on_plus` shows how).
 - **Safe retries on the money POSTs, PR #39** (plan 2.1, not a flow step of its own): customer cards, sales and payments; supplier payments; sales days; suppliers, opening cash, stock and expenses; and capture confirm all take the app's `Idempotency-Key`. A retry with the same key and body records nothing twice and gets the first answer; another body or route with that key gets 422; a refused request isn't remembered. In a new money route, wrap the work: `idempotency.once(db, pid, idempotency_key, route, body, work)`, with `idempotency_key: str | None = idempotency.header()`.
 - **Only a person can do these:** the 10-minute app check for MP3 (Flutter 3.50.1 needed), and everything parked on website dashboards.
@@ -149,6 +153,10 @@
 - **I3.3 part 2, loans retired for real shops (flow step 15), PR #45:** `actions.RETIRED_KINDS = {"loan_application"}` and `actions.retired(kind)`, which is true only without `DEV_MODE`. The demo and its golden tests keep LaMP.ai's simulated lenders.
   - **Without `DEV_MODE`:** proposing a loan answers 422 (it points to the credit record); an old loan proposal fails at approval with reason `retired`; the chat's `propose_action` tool answers `proposed: false` with the same words; and a follow-up after a supplier says no proposes nothing. Instead it tells the owner what the loan would cost and links to `/credit-record`.
   - The funding plan still lists the loan step with its cost. The app shows it as "if that doesn't work" and never proposes it (`plan_models.dart`, `retiredKinds`).
+- **A3.3 part 1, the 8 AM brief and the reminders (flow step 16), PR #46:** `app/applink/daily.py`, imported by `applink/routes.py` so its jobs register.
+  - `daily("brief.morning", "08:00")` queues one `brief.send` per real shop that finished setup (`brief.pharmacies_for_brief`). Each sends the owner's `brief` SMS on the core app to `owner.subscriber_ref`, in the owner's language, once a day (dedupe key `brief:<pid>:<date>`). It skips owners with no number.
+  - `daily("family.reminders", "10:00")` queues a `family.reminder` for each family of a real shop that is ON and has a plan part due in two days, with a balance left. It uses the same dedupe key as the owner's Remind button (`services.reminder_key`), so a family gets at most one reminder a day. Demo and team-test shops are left out, since their dates are fixed.
+  - **Trap:** the schedule is a module-level list, so any test that counts what `scheduler.tick` queues must start from an empty one. `tests/jobs/test_jobs.py`'s autouse fixture clears it and puts it back.
 - **Traps hit today:**
   - **Tests with a fixed clock go stale.** Run job passes at a far-future time (`runner.run_due(factory, datetime(2100, 1, 1))`), never at a fixed "now" that the real clock will pass. That is what turned `main` red (PR #40).
   - `pytest tests/engines` alone fails `test_parts_due_lists_each_part_on_its_day` (no `family_contact` table): the engines' `db` fixture only gets the applink tables once some other test has imported their models. It passes in the whole suite, and the same happens on `main`.
@@ -191,7 +199,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 13. [x] **A3.1 + I3.2 Credit record:** the CaaS state machine and charging notification; preview, PDF, shares, `/r/{token}`, `on_paid`. · on `main` (PRs #38, #41)
 14. [ ] **A3.2 + I3.1 LaMP Plus and Ask:** consent, the OTP on the Plus app, cancel, entitlements; chat with `pid` from the session, the Plus gate, per-shop budget. · A3.2 on `main` (PR #42); I3.1's code on `main` (PR #43); the new recordings and the red team's `--record` run need a person with the OpenAI key
 15. [x] **I3.3 Approvals;** `/dev`, `/lenders` and `/consents` not mounted in production. · on `main` (PRs #44, #45)
-16. [ ] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed.
+16. [ ] **A3.3 Jobs that run every day:** 8 AM brief, reminders, nightly reconcile, stuck charges, demo reseed. · part 1 on `main` (PR #46): the 8 AM brief and the reminders
 17. [ ] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`.
 18. [ ] **I3.4 Tenancy tests for every route.**
 19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server.
@@ -282,7 +290,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [ ] **I3.5** Proposal P1, P2, P5 drafts · **[I]**
 - [x] **A3.1** CaaS state machine and charging notification · **[A]** · on `main` (PR #38)
 - [x] **A3.2** LaMP Plus: consent, OTP on the Plus app, cancel, entitlements · **[A]** · on `main` (PR #42)
-- [ ] **A3.3** Jobs: 8 AM brief, reminders, reconcile, stuck charges, demo reseed · **[A]**
+- [ ] **A3.3** Jobs: 8 AM brief, reminders, reconcile, stuck charges, demo reseed · **[A]** · part 1 on `main` (PR #46): the brief and the reminders
 - [ ] **A3.4** Sandbox checklist run 1 · **[A]**
 - [ ] **A3.5** Proposal P6 draft · **[A]**
 - [x] **Y3.1** Customers: add with the join text, sale, payment, plan, SMS status · **[Y]** · on `main` (PR #18)

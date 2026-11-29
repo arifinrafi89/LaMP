@@ -9,7 +9,7 @@ Importing sms and family.join registers their jobs and the mirror's family liste
 """
 from fastapi import APIRouter
 
-from app.applink import caas, callbacks, demo, services, sms
+from app.applink import caas, callbacks, daily, demo, services, sms  # noqa: F401 (daily: its jobs)
 from app.applink.family import join
 
 REGISTERED_ON_IMPORT = (sms, join, services, caas)  # their jobs, and the mirror's family listener
