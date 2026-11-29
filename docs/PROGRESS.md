@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover).*
 
 **How we work (since 28 Nov)**
 
@@ -17,44 +17,39 @@
 - **Hand over before you stop.** When a limit is near, commit what you have to the task's branch, push it, and open the PR as a draft if it isn't finished. Never merge anything red. Then rewrite "Where to pick up" (in that PR) for the next person: the branch, the PR, what's done and what's next.
 - **Rules that stay:** no AI attribution in commits; never commit `.env` or keys (gitleaks checks every push); tests never call Applink or OpenAI (`APPLINK_MODE=mock`, `LLM_MODE=replay`); no customer names or medicines anywhere, amounts only.
 
-## Where to pick up (29 Nov, afternoon handover)
+## Where to pick up (29 Nov, evening handover)
 
-- **The state of `main`** (CI green; about 980 server tests on SQLite, and the same suite on Postgres):
-  - **Flow steps 1–11 and 13 are done.** Contract, sign-in, one shop per session, core routes, per-shop History, jobs, Postgres CI, Applink callbacks, families by SMS, the plan SMS and the drawn phone, capture changes, and the credit record (A3.1 in PR #38, I3.2 in PR #41).
-  - **Half done:** step 12 (MP3: the server half is on `main`, the app run by a person isn't done; see below).
-- **Open PRs (29 Nov):**
-  - **#40 `ayon/fix-callback-test-clock`: merge it first.** `main` went red at 29 Nov 04:00 UTC. `tests/applink/test_applink_callbacks.py` ran its job passes at a fixed `NOW` of that time, and jobs are queued at the real time, so 8 tests stopped finding them. The passes now run at 2100-01-01. Test-only.
-  - **#41 `ayon/I3.2-credit-record`** carries the same commit, so its CI is green on its own. Merge #40 first; #41 then merges without conflicts.
-  - **#42 `ayon/A3.2-plus`** (flow step 14, part 1) is stacked on #41, with #41's branch as its base. Merge it after #41; GitHub moves its base to `main` when #41's branch is deleted.
-  - **#43 `ayon/I3.1-ask`** (flow step 14, part 2) is stacked on #42 the same way.
-  - **#44 `ayon/I3.3-approvals`** (flow step 15, part 1) is stacked on #43.
-  - **#45 `ayon/I3.3-retire-loans`** (flow step 15, part 2) is stacked on #44.
-  - **#46 `ayon/A3.3-daily-jobs`** (flow step 16, part 1) is stacked on #45.
-  - **#47 `ayon/A3.3-reconcile-sweep`** (flow step 16, part 2) is stacked on #46.
-  - **#49 `ayon/A3.3-demo-reseed`** (flow step 16, part 3) is stacked on #47.
-  - **#50 `ayon/17-account-support`** (flow step 17, part 1) is stacked on #49.
-  - **#51 `ayon/17-me-export-delete`** (flow step 17, part 2) is stacked on #50.
-  - **#52 `ayon/I3.4-tenancy`** (flow step 18) is stacked on #51.
-  - **#53 lands #46, #47 and #49 on `main`.** Those three were merged into their stacked bases, as #42–#45 were. **From #50 on, every PR targets `main` directly**: its diff shows the earlier unmerged commits until they land, but nothing can be stranded. Merge in order: #53, #50, #51, #52, then #54.
-  - **#54 `ayon/plus-gate`:** the Plus gate on Cash, Plan and Approvals (below).
-  - **#55 `ayon/plus-renews-on`:** Plus's renewal date. It targets `main`; merge it after #54.
-  - **#56 `ayon/Y4.2-live-server`:** the app against a local server (below). Merge it after #55.
-  - **#48 lands #42–#45 on `main`.** Those four were merged into their stacked base branches, not into `main`, because their bases were never deleted. Merge #48 first. Then, for each next PR, change its base to `main` before merging it, or delete the branch under it.
-- **Flow step 14 waits on a person with the OpenAI key:** the new chat recordings and `python eval/redteam.py --record` (below). Its code is in #42 and #43.
-- **Next for whoever picks up: flow step 19, the Stage 4 checks:** the cross-testing pass (plan 9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 the secret scan of the whole history (`server.yml` already runs gitleaks on every push); Y4.2 integration tests against a local server. Most of it needs people, or the OpenAI key for the red team's `--record`.
+- **The state of `main`** (CI green; 1,075 server tests on SQLite, and the same suite on Postgres): flow steps 1–11, 13 and 15–18 are done, and every route in the contract is built (the lines left in `backend/app/api/contract.py` are sign-in stubs that step aside on their own). PRs #40–#56 are all merged; the stacked ones reached `main` through #48 and #53.
+- **Open PRs, merge in this order:** each one targets `main` and is stacked on the one before, so until that merges its diff shows the earlier commits too.
+  1. **#57 `ayon/I4.1-redteam-postgres`:** `eval/redteam.py` follows `TEST_DATABASE_URL` and exits 1 when an attack breaks through; `server.yml`'s Postgres job runs it after the suite. Its first run on Postgres is this PR's CI, so read that run before merging.
+  2. **#58 `ayon/A4.3-history-scan`:** A4.3 ticked: gitleaks over every branch and tag, the one merge with its own changes, and `main`'s files found no leaks. Docs only.
+  3. **This PR, `ayon/docs-handover`:** this box. Docs only.
+- **Half done:**
+  - **Step 12 (MP3):** the server half is on `main` (PR #37); a person still runs the app against a local server for 10 minutes (below, under MP3). Needs Flutter 3.50.1.
+  - **Step 14 and I4.1 need a person with the OpenAI key.** Replayed on 29 Nov: extraction eval 100%, red team 20 of 20 held, but its 16 chat cases and all 20 intent-eval questions are "not run", because I3.1 changed the chat and the old recordings no longer match. Run `python eval/redteam.py --record` and `python eval/intent_eval.py --record` (team test data only), check the results, and commit them with the new `eval/replay/chat` files.
+  - **Y4.2:** the app's client against a local server runs in CI (PR #56). Still to do: a device or emulator `integration_test`, the web build on Render (parked) and the signed APK.
+- **Next for whoever picks up:** the rest of flow step 19, the cross-testing pass (plan 9.5) and its P0/P1 fixes, which needs people; then step 20, the words (I4.2 README declarations, the proposal drafts I3.5 and A3.5, screenshots Y3.5, I4.3 compiled).
+- **Only a person can do these:** the MP3 app check, the `--record` runs, I0.6 Farhan's written OK, the video, submitting, and everything parked on website dashboards (Render, the Applink portal, UptimeRobot, GitHub settings).
+- **Before the final push (Stage 5, Step 3):** run the A4.3 history scan again; the commands are on A4.3's line below.
+- **Traps hit this evening:**
+  - `gitleaks dir` must run from the repo root: `deploy/gitleaks.toml`'s allowlists match paths like `^eval/replay/…`, so from anywhere else the replay hashes show as false leaks.
+  - `gitleaks git` skips merge commits. Find a merge with its own changes with `git diff-tree --cc --no-commit-id -r <merge>` and pipe its `git diff-tree --cc -p` through `gitleaks stdin`.
+  - Running the eval scripts rewrites their committed results. Don't commit results from a replay run with missing recordings; `git checkout -- eval/*_results.*` puts them back.
+
+### Notes from each step (written as each one landed; a later step can supersede an earlier note)
+
 - **The Plus gate on Cash, Plan and Approvals, PR #54:** `deps.require_plus` (`routes.PLUS`) answers 403 `plus_required` unless the owner's Plus mirror is REGISTERED or TRIAL. It's read at each call, so a cancel or a failed renewal locks the screens at once.
   - **Gated:** `/forecast`, `/orders`, `/orders/{oid}/trim`, `/funding-plan`, `/actions` (list, propose, approve, reject) and `/followups`: the routes the app's Cash, Plan and Approvals screens call.
   - **Not gated:** `/pause` (a safety switch must always work), the free screens, and LaMP.ai's older reads (`/accounts`, `/dues`, `/alerts`, `/expiry`, `/passport`), which free screens use.
   - **Every shop alike, the demo shop included:** a judge starts Plus through the mock (code 123456), as `scripts/demo_run.py` now does.
   - **Tests:** the API and tenancy fixtures put the owner on Plus (`on_plus` in `tests/api/conftest.py`), and the free-plan tests ask for the `free_plan` fixture.
 - **Safe retries on the money POSTs, PR #39** (plan 2.1, not a flow step of its own): customer cards, sales and payments; supplier payments; sales days; suppliers, opening cash, stock and expenses; and capture confirm all take the app's `Idempotency-Key`. A retry with the same key and body records nothing twice and gets the first answer; another body or route with that key gets 422; a refused request isn't remembered. In a new money route, wrap the work: `idempotency.once(db, pid, idempotency_key, route, body, work)`, with `idempotency_key: str | None = idempotency.header()`.
-- **Only a person can do these:** the 10-minute app check for MP3 (Flutter 3.50.1 needed), and everything parked on website dashboards.
 - **Earlier, 28 Nov:** Ishmam's setup was merged (Alembic with `core` and `applink` branches, the `owner` table and shop kinds, contract v1, real Dhaka dates, the job stubs), then flow steps 1–3.
 - **How owners sign in now:**
   - `POST /auth/otp/request` and `/auth/otp/verify` on the Applink mock (the code is `123456`), then a 15-minute bearer token and a rotating refresh token;
   - every `/pharmacies/{pid}/*` route takes its shop from the token (`api/deps.py`), and another shop's id answers 404;
   - LaMP.ai's PIN unlock (`/pharmacies/{pid}/session`, `owner_session`) is gone; the PIN is only asked at loan approval, until I3.3 retires loan applications.
-- **I2.2 Core routes (flow step 4) is on `main`** (PRs #26, #27, #28). Still contract stubs: `/usage`, and `/me` export and delete (flow step 17).
+- **I2.2 Core routes (flow step 4) is on `main`** (PRs #26, #27, #28). `/usage` and `/me` export and delete followed in flow step 17.
 - **Per-shop History (flow step 5), PR #29 (`ayon/per-shop-history`):**
   - History moved under the shop, as build plan 2.2 writes it: `GET /pharmacies/{pid}/logs`, `/logs/export`, `/logs/verify`, `/logs/stream`. The global `/logs*` routes are gone.
   - Every event gets its shop in `audit_log.pharmacy_id`, and each shop has its own hash chain from GENESIS. Events with no shop (system errors) form their own chain and show in no shop's History.
@@ -200,7 +195,7 @@
   - It walks a new owner through a real server in mock mode, using the app's own `ApiClient` (real HTTP) and model parsers: sign-in, consents, the shop's setup, Today, Stock, a customer with a plan, LaMP Plus with the mock's code, Cash, Plan, Approvals, the credit record's preview, and the devices.
   - A new CI job in `server.yml`, "the app against a local server", starts uvicorn on SQLite and runs it on every PR. To run it locally: `cd backend && alembic upgrade heads && uvicorn app.main:app --port 8765` (with `DEV_MODE=true APPLINK_MODE=mock LLM_MODE=replay` and a SQLite `DATABASE_URL`), then `LAMP_LIVE_API=http://127.0.0.1:8765/api/v1 flutter test test/server`.
   - **Not covered:** a Flutter `integration_test` on a device or emulator (screens and taps). This machine has neither, and it's still part of Y4.2, with the web build and the signed APK.
-- **Traps hit today:**
+- **Traps hit on 28–29 Nov:**
   - **Tests with a fixed clock go stale.** Run job passes at a far-future time (`runner.run_due(factory, datetime(2100, 1, 1))`), never at a fixed "now" that the real clock will pass. That is what turned `main` red (PR #40).
   - `pytest tests/engines` alone fails `test_parts_due_lists_each_part_on_its_day` (no `family_contact` table): the engines' `db` fixture only gets the applink tables once some other test has imported their models. It passes in the whole suite, and the same happens on `main`.
   - An editable install (`pip install -e`) points at the first checkout's `backend/`, so in a second worktree set `PYTHONPATH=<worktree>/backend`, or pytest tests the first checkout's code.
