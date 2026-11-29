@@ -2,8 +2,6 @@
 
 from datetime import date, timedelta
 
-import pytest
-
 from app.db import models as m
 from app.engines import brief, credit_record, patients
 
@@ -46,6 +44,9 @@ def test_parts_due_lists_each_part_on_its_day(db):
     assert [p for p in patients.parts_due(db, DEMO_DAY + timedelta(days=3)) if p.code == d.code] == []
 
 
-def test_on_paid_is_not_built_yet(db):
-    with pytest.raises(NotImplementedError):
-        credit_record.on_paid(db, "green-life", "c-1")
+def test_on_paid_makes_the_record_once(db):
+    credit_record.on_paid(db, "green-life", "c-1")
+    credit_record.on_paid(db, "green-life", "c-1")  # a repeated notification makes no second record
+    (rec,) = db.query(m.CreditRecord).filter_by(pharmacy_id="green-life").all()
+    assert rec.charge_id == "c-1" and db.get(m.StoredFile, rec.file_id).kind == "credit_pdf"
+    assert db.query(m.StoredFile).filter_by(kind="credit_pdf").count() == 1  # and one PDF

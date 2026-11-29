@@ -14,7 +14,7 @@ task A3.1). The core calls this through services.py.
     AWAIT_RESULT, UNKNOWN          only the notification decides: PAID if S1000 and paidAmount
                                    >= the amount; PARTIAL if less was paid (team review); FAILED
                                    otherwise. No notification in 30 minutes: the team is alerted.
-    PAID                           on_paid(): the owner is told; the PDF and sharing come in I3.2
+    PAID                           on_paid(): the record and its PDF are made, the owner is told
 
 A new purchase starts only after FAILED or EXPIRED (no money moved); while one is under way
 the same charge is answered again. The app sees six states (`public_status`).
@@ -33,7 +33,7 @@ from app.applink.config import get_settings
 from app.applink.models import Charge, ChargeEvent
 from app.auth import crypto
 from app.db.models import Owner, Pharmacy
-from app.engines import logbus
+from app.engines import credit_record, logbus
 from app.jobs.registry import job
 
 log = logging.getLogger("lamp.applink.caas")
@@ -229,7 +229,8 @@ def on_notification(db: Session, app: str, body: dict) -> Charge | None:
 
 
 def on_paid(db: Session, c: Charge) -> None:
-    """The credit record is bought. I3.2 builds the PDF and unlocks sharing here."""
+    """The credit record is bought: the core makes it and its PDF, and sharing opens (I3.2)."""
+    credit_record.on_paid(db, c.pharmacy_id, c.id)
     logbus.log("T1", "CAAS", "credit_record_paid", db, pharmacy=c.pharmacy_id, charge=c.id, amount=float(c.amount))
     logbus.notify("owner", "Your credit record is ready", "BDT 10 was paid from your mobile balance.",
                   link="/credit-record", db=db)

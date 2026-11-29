@@ -249,3 +249,9 @@ def get_charge(db: Session, pid: str, charge_id: str) -> dict:
 
 def credit_record_paid(db: Session, pid: str) -> bool:
     return caas.is_paid(caas.latest(db, pid))
+
+
+def paid_credit_charge(db: Session, pid: str) -> str | None:
+    """The id of the shop's PAID credit-record charge, or None while it isn't bought."""
+    c = caas.latest(db, pid)
+    return c.id if caas.is_paid(c) else None

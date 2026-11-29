@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, inspect, select
 
-from app.api import problems
+from app.api import lender_page, problems
 from app.api.routes import router
 from app.config import registry_secret, settings
 from app.db.models import Pharmacy
@@ -108,6 +108,7 @@ app.add_middleware(
 )
 problems.install(app)  # errors with a machine code for the app (plan 2.1)
 app.include_router(router, prefix=API_PREFIX)
+app.include_router(lender_page.router)  # /r/{token}: the lender's page for a shared credit record
 
 
 def _log_system_error(route: str, error: str, at: str, rid: str) -> None:
