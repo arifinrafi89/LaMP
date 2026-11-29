@@ -11,7 +11,7 @@ secret are SecretStr, so printing the settings can't leak them.
     APPLINK_MASKING             true while Applink keeps number masking on
     FAMILY_JOIN_ROUTES          text | counter | text,counter (plan 3.4)
     FAMILY_SUBSCRIBE_METHOD     subscription_send | otp_textback | applink_keyword
-    APPLINK_ALLOWED_NUMBERS     sandbox allow-list; empty means off
+    APPLINK_ALLOWED_NUMBERS     who may sign in: sandbox, and production on the mock; empty means off
     APPLINK_CALLBACK_SECRET, APPLINK_CALLBACK_IPS
     APPLINK_TPS, APPLINK_TIMEOUT_S, PRICE_CREDIT_RECORD, PRICE_PLUS_TEXT
 """
@@ -149,11 +149,15 @@ class ApplinkSettings(BaseSettings):
     def problems(self, app_env: str) -> list[str]:
         """Why this configuration mustn't start, as plain sentences. Empty means fine.
 
-        Mock needs nothing. Sandbox and live need both apps' credentials and a callback secret
-        of at least 32 characters. Live also needs APP_ENV=production (plan 3.9).
+        Mock needs nothing, except an allow-list in production. Sandbox and live need both apps'
+        credentials and a callback secret of at least 32 characters. Live also needs
+        APP_ENV=production (plan 3.9).
         """
         out: list[str] = []
         if self.mode == "mock":
+            if app_env == "production" and self.allowed is None:
+                out.append("APPLINK_ALLOWED_NUMBERS must list the team's numbers when production runs the mock: "
+                           "the mock's sign-in code is always 123456")
             return out
         for name in ("core", "plus"):
             creds = self.app(name)
@@ -177,3 +181,11 @@ def _split(value: str) -> set[str]:
 @lru_cache
 def get_settings() -> ApplinkSettings:
     return ApplinkSettings()
+
+
+def check() -> None:
+    """Called at start-up (main._check_plugged_in): refuse to run with a broken Applink setup."""
+    from app.auth.config import get_settings as auth_settings  # applink sits below auth
+
+    if problems := get_settings().problems(auth_settings().app_env):
+        raise RuntimeError("Applink settings: " + "; ".join(problems))

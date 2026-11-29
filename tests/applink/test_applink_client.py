@@ -120,3 +120,33 @@ def test_typed_numbers_are_sent_in_applinks_format_and_masked_ids_untouched():
     assert c.sent[-1][2]["subscriberId"] == "masked…CDEF"
     assert redact({"subscriberId": "01912345678", "sourceAddress": "21213"}) == {
         "subscriberId": "+880 19•• ••• 678", "sourceAddress": "21213"}
+
+
+@pytest.fixture
+def production(monkeypatch):
+    from app.auth.config import get_settings as auth_settings
+
+    monkeypatch.setattr(auth_settings(), "app_env", "production")
+
+
+def test_production_on_the_mock_keeps_strangers_out(production):
+    """With APPLINK_MODE=mock the code is always 123456, so on a public address the allow-list
+    is all that stops anyone signing in as any number (found 29 Nov on the Render image)."""
+    c = mock(allowed_numbers="01912345678")
+    c.otp_request("core", "01912345678")
+    with pytest.raises(NotOnAllowList):
+        c.otp_request("core", "01712345678")
+    with pytest.raises(NotOnAllowList):
+        c.send_sms("core", "tel:8801712345678", "hello")
+    c.send_sms("core", "tel:MASKABCDEF", "hello")  # masked ids come from Applink itself
+
+
+def test_the_mock_ignores_the_allow_list_on_a_laptop():
+    c = mock(allowed_numbers="01912345678")
+    c.otp_request("core", "01712345678")  # dev: any number, as the tests and the demo expect
+
+
+def test_a_demo_shops_mock_next_to_a_real_client_ignores_it(production):
+    """In sandbox or live, demo shops still get the mock; its fixed numbers aren't on the list."""
+    c = mock(mode="sandbox", allowed_numbers="01912345678")
+    c.otp_request("core", "01999990031")
