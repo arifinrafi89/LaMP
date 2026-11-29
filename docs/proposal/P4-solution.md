@@ -1,6 +1,6 @@
 # P4 · The proposed solution
 
-*Draft for Ayon. About one page with six screenshots. Shop figures are the demo shop's (Green Life Pharmacy, made up); `docs/GOLDEN_NUMBERS.md` has every one. Screenshots come from Y3.5: the app in English at 360×800, signed in to the demo shop.*
+*Draft for Ayon. About one page with six screenshots. Shop figures are the demo shop's (Green Life Pharmacy, made up); `docs/GOLDEN_NUMBERS.md` has every one. The screenshots (Y3.5, `screenshots/`) are the app in English at 360×800, drawn from a real server's answers for the demo shop.*
 
 ## LaMP in one sentence
 
@@ -20,7 +20,9 @@
 | **Credit record** | Pays BDT 10 by Applink CaaS | A PDF of years of paying suppliers on time, shared by link with one lender the owner chooses |
 | **8 AM** | Reads one SMS, on any phone | Cash now, the short day ("Short BDT 19,000 on 26 Oct."), what expires this week, and how many steps wait in the app. Each sentence appears only if it applies |
 
-[Y3.5 screenshots, in a row of three: **Today** with the short day and the one thing to do · **Scan**, checking a read bill · **Plan**, the steps compared in taka.]
+| ![Today: short BDT 19,000 on Mon 26 Oct](screenshots/p4-1-today.png) | ![Scan: a supplier bill read and checked](screenshots/p4-2-scan.png) | ![Plan: two steps, and the plan costs BDT 0](screenshots/p4-3-plan.png) |
+|---|---|---|
+| **Today:** the short day, 10 days ahead | **Scan:** a bill read and checked | **Plan:** BDT 0, against BDT 422 to borrow it all |
 
 ## The family's side, on any phone
 
@@ -31,7 +33,9 @@
 
 Every message shows the pharmacy's name and amounts only: never the family's name, and never a medicine. A text can join, read a balance or stop. It can never change an amount.
 
-[Y3.5 screenshots, in a row of three: **Customers** with "SMS on" · **the family's web card** with the plan to pick · **the drawn SMS phone** with the 21213 thread.]
+| ![Customers: Customer 003 on 4 weekly parts, SMS on](screenshots/p4-4-customers.png) | ![The family's web card with their plan](screenshots/p4-5-family-card.png) | ![The drawn button phone with the 21213 thread](screenshots/p4-6-sms-phone.png) |
+|---|---|---|
+| **Customers:** a plan, and "SMS on" | **The family's web card:** what they owe and their plan | **A button phone:** the SMS from 21213, in Bangla |
 
 ## Free to start, paid by mobile balance
 
