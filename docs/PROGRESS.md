@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 29 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6).*
 
 **How we work (since 28 Nov)**
 
@@ -241,7 +241,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 17. [x] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`. · on `main` (PRs #50, #51)
 18. [x] **I3.4 Tenancy tests for every route.** · on `main` (PR #52)
 19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server. · I4.1's code on `main` (PR #57): the golden tests and the red team run on Postgres in CI; the new chat recordings need the OpenAI key. A4.3 on `main` (PR #58): no leaks in the whole history
-20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3). · I4.2 on `main` (PR #61); drafts P1, P2, P5 (PR #65)
+20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3). · I4.2 on `main` (PR #61); drafts P1, P2, P5 (PR #65) and P6 (PR #66)
 
 **Done by people, not code:** I0.6 Farhan's written OK; the video (11.1); submitting (Stage 5).
 
@@ -254,11 +254,11 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 | Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
 | Stage 2: core flows in mock mode | 11 | 11 | 13 |
-| Stage 3: money, Plus, AI, families | 11 | 11 | 16 |
+| Stage 3: money, Plus, AI, families | 12 | 12 | 16 |
 | Stage 4: test, fix, record | 3 | 3 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 1 | 0 | 9 |
-| **All** | **54** | **47** | **91** |
+| **All** | **55** | **48** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -330,7 +330,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **A3.2** LaMP Plus: consent, OTP on the Plus app, cancel, entitlements · **[A]** · on `main` (PR #42)
 - [x] **A3.3** Jobs: 8 AM brief, reminders, reconcile, stuck charges, demo reseed · **[A]** · on `main` (PRs #46, #47, #49)
 - [ ] **A3.4** Sandbox checklist run 1 · **[A]**
-- [ ] **A3.5** Proposal P6 draft · **[A]**
+- [x] **A3.5** Proposal P6 draft · **[A]** · on `main` (PR #66): `docs/proposal/P6-applink.md`, the four APIs on our two Applink apps with the calls each makes, the owner's flow and the family's flow as built, and the rules the server follows. The sandbox integration-log screenshot (A2.4) goes in once the apps are approved
 - [x] **Y3.1** Customers: add with the join text, sale, payment, plan, SMS status · **[Y]** · on `main` (PR #18)
 - [x] **Y3.2** Cash, Plan, Approvals · **[Y]** · on `main` (PR #19)
 - [x] **Y3.3** Ask with the stream parser · **[Y]** · on `main` (PR #21)
