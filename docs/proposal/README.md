@@ -10,7 +10,7 @@ AppQuest's fixed order (participant guide, Part A). One file per page; Ishmam co
 | P4 | Proposed solution, with screenshots (Y3.5) | Ayon | [`P4-solution.md`](P4-solution.md), with the six screenshots in [`screenshots/`](screenshots/) |
 | P5 | Technical implementation, with the declarations box | Ishmam (I3.5) | [`P5-technical.md`](P5-technical.md) |
 | P6 | Applink integration: APIs and user flows | Arifin (A3.5) | [`P6-applink.md`](P6-applink.md) |
-| P7 | Revenue model, 6-month plan, promotion | Arifin | not yet |
+| P7 | Revenue model, 6-month plan, promotion | Arifin | [`P7-revenue.md`](P7-revenue.md), from the market brief |
 | P8 | Blank Page Challenge | Ayon, all content | [`P8-blank-page.md`](P8-blank-page.md); the page's design still to do |
 
 **Rules for every page:**
