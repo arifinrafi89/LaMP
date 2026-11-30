@@ -37,4 +37,4 @@ From Applink's documentation and its AI Skill, each with tests:
 - **Credentials only in the server's environment:** never in the app, the code or the logs.
 - **Three modes:** `mock` (tests and the judges' demo shop, which never reaches Applink), `sandbox` and `live`.
 
-[TEAM: the integration-log screenshot from the sandbox run (A2.4), and the live approval date if it has come.]
+Applink approved both apps on 30 Nov. [TEAM: the integration-log screenshot from the sandbox run (A2.4), and the live approval date if it has come.]
