@@ -61,4 +61,10 @@ No name. No medicine. Just the shop, the amount and the day. Joining is free for
 
 ## 5. Where LaMP stands apart
 
-[TEAM: from the market brief, part 3, with its source numbers: what the tools already on the market do, and the three things only LaMP does together (reads the paper the shop has; plans the short day before any loan; reaches families on a button phone by SMS).]
+Credit-book apps record what is owed [14, 15]; PulseTech supplies shops with stock and software [12, 13]. Of 512 health-tech startups listed in Bangladesh [24], we found none that does these three things together:
+
+1. **Reads the paper the shop already has.** A photo of a bill or a sales page, not hours of typing.
+2. **Plans the short day before any loan, and stays neutral.** LaMP sells no medicine, so it has no reason to push a bigger order.
+3. **Reaches the family on a button phone.** About 60 million people still use one [9]; LaMP's SMS shows an amount and nothing else.
+
+*Sources, from our market brief: [9] Dhaka Tribune, "the future of 60M button phones"; [12] Daily Star, PulseTech raises USD 3M; [13] Daily Sun, PulseTech and 15,000 pharmacies; [14] TBS, TallyKhata; [15] Hishabee, 2026; [24] Tracxn, health-tech startups in Bangladesh, Nov 2026.*

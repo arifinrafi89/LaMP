@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 30 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover; proposal drafts P3, P4, P8; the demo's golden figures on Render; Y3.5, the proposal's screenshots; 30 Nov: proposal draft P7).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 30 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover; proposal drafts P3, P4, P8; the demo's golden figures on Render; Y3.5, the proposal's screenshots; 30 Nov: proposal draft P7; both Applink apps approved; the proposal PDF).*
 
 **How we work (since 28 Nov)**
 
@@ -256,20 +256,20 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 
 **Done by people, not code:** I0.6 Farhan's written OK; the video (11.1); submitting (Stage 5).
 
-**Parked (website dashboards), for later:** A0.0b Ishmam made an admin, A0.0c protecting `main`, A0.1e UptimeRobot, A0.2b and A0.2c sending both Applink apps for approval, A1.4 `render.yaml`, `backup.yml` and `tick.yml`, A2.4, A3.4, A4.1 and A4.2 (sandbox), Y4.2's web build on Render and signed APK, and the Applink track. Applink's approval takes about 2 days, so while it is parked, Phase 1 is shown in mock mode.
+**Parked (website dashboards), for later:** A0.0b Ishmam made an admin, A0.0c protecting `main`, A0.1e UptimeRobot, A1.4 `render.yaml`, `backup.yml` and `tick.yml`, A2.4, A3.4, A4.1 and A4.2 (sandbox), Y4.2's web build on Render and signed APK, and the Applink track. Both Applink apps were approved on 30 Nov, so the sandbox items (A2.4, A3.4, A4.1, A4.2 and the Applink track from 3b) can start; the judges' demo shop stays on the mock.
 
 ## Summary
 
 | Stage | Done | Of those, on `main` | Total |
 |---|---|---|---|
-| Stage 0: repo, accounts, Applink forms | 16 | 10 | 21 |
+| Stage 0: repo, accounts, Applink forms | 18 | 10 | 21 |
 | Stage 1: foundations | 12 | 12 | 16 |
 | Stage 2: core flows in mock mode | 11 | 11 | 13 |
 | Stage 3: money, Plus, AI, families | 13 | 13 | 16 |
 | Stage 4: test, fix, record | 3 | 3 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
-| Applink track | 1 | 0 | 9 |
-| **All** | **56** | **49** | **91** |
+| Applink track | 3 | 0 | 9 |
+| **All** | **60** | **49** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -287,8 +287,8 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **A0.1d** `APPLINK_CALLBACK_SECRET` in Render · **[A]** · done 27 Nov: `lamp-api` is live; all five callback addresses answer S1000, a wrong secret gets 404, and the log holds no secret
 - [ ] **A0.1e** UptimeRobot keep-awake on `/health` · **[A]** · next: Arifin signs in at dashboard.uptimerobot.com, then an HTTP check every 5 minutes
 - [x] **A0.2a** Both Applink apps filled in and saved as drafts (LaMP `APP_019205`, LaMPPlus `APP_019207`) · **[A]** · done
-- [ ] **A0.2b** Both apps sent for approval · **[A]**
-- [ ] **A0.2c** Both approval emails sent from the team lead's address · **[I]**
+- [x] **A0.2b** Both apps sent for approval · **[A]** · done: both approved on 30 Nov
+- [x] **A0.2c** Both approval emails sent from the team lead's address · **[I]** · done: both approved on 30 Nov
 - [x] **A0.3** Sign-in endpoint shapes to Ishmam · **[A]** · agreed: Ishmam's contract v1 (on his branch) matches plan 2.2 for every `/auth` route
 - [x] **A0.4** Empty `applink/`, `auth/`, `jobs/` packages with their routers · **[A]** · on `main` (PR #10)
 - [x] **Y0.1** `mobile/` created, design system copied, design lint tests green · **[Y]** · on `main`
@@ -374,9 +374,9 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 ## The Applink track (beside the stages)
 
 - [x] **1a** Both drafts finished (LaMP's description and stop text updated on 27 Nov) · **[A]** · done
-- [ ] **1b** Both apps sent for approval, approval emails the same hour · **[A]**, **[I]**
+- [x] **1b** Both apps sent for approval, approval emails the same hour · **[A]**, **[I]** · done
 - [ ] **2** `APPLINK_CALLBACK_SECRET` in Render (done 27 Nov); UptimeRobot (open) · **[A]**
-- [ ] **3a** Approval arrived · Applink
+- [x] **3a** Approval arrived · Applink · both apps, 30 Nov. Next: 3b, then 4 (production to `sandbox`)
 - [ ] **3b** Ayon texts `LAMP test` to 21213; the stub's log shows whether it arrived · **[A]**, **[Y]**
 - [ ] **4** Production to `sandbox`; sandbox items 1–7; `FAMILY_JOIN_ROUTES` and the subscribe method set · **[A]**
 - [ ] **5** Questions sent to Applink in one message (`APPLINK_QUESTIONS.md`) · **[A]**

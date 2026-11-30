@@ -13,6 +13,8 @@ AppQuest's fixed order (participant guide, Part A). One file per page; Ishmam co
 | P7 | Revenue model, 6-month plan, promotion | Arifin | [`P7-revenue.md`](P7-revenue.md), from the market brief |
 | P8 | Blank Page Challenge | Ayon, all content | [`P8-blank-page.md`](P8-blank-page.md); the page's design still to do |
 
+**The PDF:** `python scripts/build_proposal.py` compiles the 8 pages into [`LaMP-proposal.pdf`](LaMP-proposal.pdf), one A4 page each, and lists every `[TEAM: …]` still open (they show highlighted in the PDF). It needs `pip install markdown` and Chrome or Edge. Each page must fit on one sheet; on 30 Nov, P4, P6 and P8 still run onto a second.
+
 **Rules for every page:**
 - Describe what is built and on `main`, not the idea PDF: USSD was dropped on 27 Nov, and families join by texting `LAMP <code>` to 21213.
 - Shop figures are the demo shop's (Green Life Pharmacy, made up); say so once on each page that quotes them. `docs/GOLDEN_NUMBERS.md` has every one, and the tests check them.
