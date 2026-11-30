@@ -24,7 +24,7 @@ The families who buy there often have no smartphone. Many people in Bangladesh s
 - **Lenders** see a request for BDT 19,000. They can't see that part of it pays for stock that won't sell, or that a cheaper step (ordering less, asking the supplier for more days) would close most of the gap.
 - **The family's side** has no channel at all. The family needs a reminder on the phone they already have, in Bangla, that shows an amount and nothing else.
 
-[TEAM: one or two lines from the market brief, part 3, on what the tools already on the market do and don't do, with their source numbers.]
+- **The tools on the market each do one part.** PulseTech supplies stock and software to 12,000–15,000 shops, so its advice comes from the company selling the stock [12, 13]. TallyKhata and Hishabee keep a credit book for any shop, but know nothing of expiry, returns or orders [14, 15]. Desktop shop software costs BDT 3,000–22,000 up front [23]. None plans a pharmacy's cash, and none reaches the family on a button phone.
 
 ## What a fix has to do
 
@@ -36,4 +36,4 @@ The families who buy there often have no smartphone. Many people in Bangladesh s
 
 P4 shows how LaMP does each of these.
 
-*Sources, from our market brief: [3] MDPI Pharmacy 13(1):26, 2025; [6] retailers' associations on the commission cut; [8] BTRC operator figures via the Daily Star, Q3 2026; [9] Dhaka Tribune, "the future of 60M button phones".*
+*Sources, from our market brief: [3] MDPI Pharmacy 13(1):26, 2025; [6] retailers' associations on the commission cut; [8] BTRC operator figures via the Daily Star, Q3 2026; [9] Dhaka Tribune, "the future of 60M button phones"; [12] Daily Star, PulseTech raises USD 3M; [13] Daily Sun, PulseTech and 15,000 pharmacies; [14] TBS, TallyKhata; [15] Hishabee, 2026; [23] BDStall software listings.*
