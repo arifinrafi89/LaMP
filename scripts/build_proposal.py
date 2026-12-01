@@ -6,6 +6,11 @@ Each docs/proposal/P<n>-*.md becomes one A4 page, in AppQuest's fixed order. The
 under each title (the first line in italics) is left out. Any `[TEAM: …]` still in a page is
 shown highlighted, so nothing unfinished goes out by accident; the script also lists them.
 
+Two additions to plain Markdown:
+- a ```stats block draws a row of figure cards, one per line, written `figure | what it means`;
+- an image from diagrams/ (an SVG) is drawn full width as a diagram.
+A list needs no blank line before it: the script adds one, so a list never runs into its paragraph.
+
 Needs the `markdown` package (pip install markdown) and Chrome or Edge, which prints the PDF.
 """
 
@@ -31,13 +36,16 @@ BROWSERS = [
 CSS = """
 @page { size: A4; margin: 11mm 15mm 10mm; }
 * { box-sizing: border-box; }
-body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.6pt; line-height: 1.36; color: #1c1c1c; margin: 0; }
+body { font-family: "Times New Roman", Times, serif; font-size: 10.5pt; line-height: 1.3; color: #1c1c1c; margin: 0; }
+.top img { height: 4.2mm; vertical-align: -1mm; margin-right: 4px; }
+img.logo { float: right; height: 30mm; margin: -2mm 0 2mm 6mm; }
 section { page-break-after: always; break-after: page; }
 section:last-child { page-break-after: auto; break-after: auto; }
-.top { display: flex; justify-content: space-between; font-size: 8pt; color: #6b6b6b;
-       border-bottom: 1.5px solid #0f6e56; padding-bottom: 3px; margin-bottom: 8px; }
-h1 { font-size: 16pt; color: #0f6e56; margin: 0 0 6px; }
-h2 { font-size: 11.5pt; color: #0f6e56; margin: 10px 0 4px; }
+.top { display: flex; justify-content: space-between; align-items: center; font-size: 8pt; color: #fff;
+       background: #0f6e56; padding: 3px 8px; border-radius: 3px; margin-bottom: 8px; }
+.top b { color: #ffd166; font-weight: 600; }
+h1 { font-size: 16pt; color: #0f6e56; margin: 0 0 6px; padding-bottom: 3px; border-bottom: 2px solid #ffd166; }
+h2 { font-size: 11.5pt; color: #0f6e56; margin: 10px 0 4px; padding-left: 6px; border-left: 3px solid #ffd166; }
 p { margin: 0 0 6px; }
 ul, ol { margin: 0 0 6px; padding-left: 18px; }
 li { margin: 0 0 2px; }
@@ -46,14 +54,46 @@ th, td { border: 1px solid #d4d4d4; padding: 3px 5px; vertical-align: top; text-
 th { background: #e8f3ef; }
 blockquote { margin: 0 0 6px; padding: 4px 10px; border-left: 3px solid #0f6e56; background: #f5f7f6; }
 blockquote p { margin: 0 0 2px; }
-code { font-family: Consolas, monospace; font-size: 8.8pt; }
+code { font-family: Consolas, monospace; font-size: 8.6pt; }
 pre { margin: 0 0 6px; padding: 5px 8px; background: #f5f7f6; }
 pre code { font-size: 7.4pt; line-height: 1.25; }
 th img, td img { width: 100%; height: 56mm; object-fit: contain; display: block; }
 th:has(img) { background: #fff; text-align: center; }
+img.diagram { width: 100%; height: auto; display: block; margin: 2px 0 6px; }
+.stats { display: flex; gap: 6px; margin: 4px 0 8px; }
+.stat { flex: 1; border: 1px solid #cfe3dc; border-top: 3px solid #0f6e56; border-radius: 3px;
+        background: #f3f9f6; padding: 4px 6px; }
+.stat b { display: block; font-size: 13pt; color: #0f6e56; line-height: 1.15; }
+.stat span { display: block; font-size: 8.8pt; color: #3a3a3a; line-height: 1.25; }
 .team { background: #ffe58a; }
 em.src, p.src { font-size: 8pt; color: #555; }
 """
+
+
+LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s")
+
+
+def _blank_before_lists(lines: list[str]) -> list[str]:
+    """Python-Markdown needs a blank line before a list; add one where a paragraph runs into it."""
+    out: list[str] = []
+    for ln in lines:
+        prev = out[-1] if out else ""
+        if (LIST_ITEM.match(ln) and prev.strip() and not LIST_ITEM.match(prev)
+                and not prev.startswith((" ", "\t", ">", "|"))):
+            out.append("")
+        out.append(ln)
+    return out
+
+
+def _stats(m: re.Match) -> str:
+    """A ```stats block: one card per line, `figure | what it means`."""
+    cards = []
+    for ln in m.group(1).strip().splitlines():
+        fig, _, label = ln.partition("|")
+        fig = markdown.markdown(fig.strip())[3:-4]
+        label = markdown.markdown(label.strip())[3:-4]
+        cards.append(f'<div class="stat"><b>{fig}</b><span>{label}</span></div>')
+    return f'<div class="stats">{"".join(cards)}</div>\n'
 
 
 def page_html(path: Path) -> tuple[str, list[str]]:
@@ -61,9 +101,12 @@ def page_html(path: Path) -> tuple[str, list[str]]:
     lines = text.splitlines()
     # Drop the "*Draft for …*" note that follows the title.
     body = [ln for i, ln in enumerate(lines) if not (i < 4 and re.fullmatch(r"\*Draft.*\*", ln.strip()))]
-    text = "\n".join(body)
+    text = "\n".join(_blank_before_lists(body))
     gaps = re.findall(r"\[TEAM:[^\]]*\]", text)
+    text = re.sub(r"^```stats\n(.*?)^```", _stats, text, flags=re.S | re.M)
     html = markdown.markdown(text, extensions=["tables", "sane_lists", "fenced_code"])
+    html = re.sub(r'<img alt="([^"]*)" src="(diagrams/[^"]+)"', r'<img class="diagram" alt="\1" src="\2"', html)
+    html = re.sub(r'<img alt="([^"]*)" src="(logos/[^"]+)"', r'<img class="logo" alt="\1" src="\2"', html)
     html = re.sub(r"\[TEAM:[^\]]*\]", lambda m: f'<span class="team">{m.group(0)}</span>', html)
     html = re.sub(r"<p><em>(Sources?[^<]*)</em></p>", r'<p class="src">\1</p>', html)
     return html, gaps
@@ -84,7 +127,8 @@ def main() -> None:
     for n, f in enumerate(files, 1):
         html, gaps = page_html(f)
         all_gaps += [(f.name, g) for g in gaps]
-        sections.append(f'<section><div class="top"><span>LaMP: Last Mile Pharmacy, on Applink</span>'
+        sections.append(f'<section><div class="top"><span><img src="logos/lamp-mark-white.png" alt="">'
+                        f'<b>LaMP</b> · Last Mile Pharmacy, on Applink</span>'
                         f'<span>AppQuest 2.0 · page {n} of 8</span></div>{html}</section>')
     HTML.write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LaMP proposal</title>'
                     f'<style>{CSS}</style></head><body>{"".join(sections)}</body></html>', encoding="utf-8")

@@ -4,38 +4,33 @@
 
 ## How it fits together
 
-```
-Flutter app (Android + web)  ──HTTPS──►  LaMP server (Python, FastAPI)  ──►  Applink: OTP, SMS, Subscription, CaaS
-   Bangla / English                         │            ▲                        │
-                                            ▼            └── Applink's callbacks ◄┘──── the family's phone (SMS to 21213)
-                                  PostgreSQL · OpenAI (bill photos, Ask)
-```
+![The app talks only to the LaMP server; the server calls Applink and OpenAI; Applink carries SMS to the family's phone](diagrams/p5-architecture.svg)
 
 ## The app (Flutter, one code base)
 
-- **Android** (the owner's APK) and **the web** (the judges' link). **Screens:** sign-in by code, Today, Scan, Stock, Customers, Cash, Plan, Approvals, Ask, the credit record, LaMP Plus, Settings and Help. A drawn basic phone shows the family's SMS thread in the demo.
-- **Bangla and English** throughout. **Works on a weak network:** an offline cache, and retries that never record a payment twice.
-- **The app never holds an Applink credential.** It talks only to our server, through one typed client that CI tests against a real local server.
+- **Android** (the owner's APK) and **the web** (the judges' link). **Screens:** Today, Scan, Stock, Customers, Cash, Plan, Approvals, Ask, the credit record and LaMP Plus.
+- **Bangla and English.** **Works on a weak network:** an offline cache; retries never record a payment twice.
+- **The app never holds an Applink credential.** It talks only to our server, through one typed client tested in CI.
 
 ## The server (Python, FastAPI, PostgreSQL)
 
-- **The money engines** (accounts, forecast, expiry, orders, the funding plan, dues): plain, tested code. Every figure in the demo is checked by a test to the taka.
-- **The `applink` module:** one client for the four APIs, with a mock for tests and demos; the four callback addresses for each of our two apps (incoming SMS, delivery reports, subscription and charging notifications).
-- **Jobs inside the web service:** the owner's 8 AM SMS, the families' reminders two days before each part, the nightly reconcile with Applink, and the sweep for stuck charges. They run in Dhaka time, and no job runs twice.
-- **The AI**, through OpenAI: it reads bill and sales-book photos into rows the owner checks, and Ask answers from the shop's own figures. Its tools only read or *suggest* a step, which waits for the owner's approval. Every taka figure in an answer is checked against the books before it is shown.
+- **The money engines** (accounts, forecast, expiry, orders, the funding plan, dues): plain code; every demo figure is checked by a test to the taka.
+- **The `applink` module:** one client for the four APIs, a mock for tests and demos, and four callback addresses for each of our two apps.
+- **Jobs inside the web service:** the 8 AM SMS, the families' reminders, the nightly reconcile with Applink and the sweep for stuck charges, in Dhaka time; no job runs twice.
+- **The AI**, through OpenAI: it reads bill and sales-book photos into rows the owner checks, and Ask answers from the shop's own figures. Its tools only read or *suggest* a step, which waits for the owner's approval, and every taka figure in an answer is checked against the books.
 
 ## Security and privacy
 
 - **Sign-in:** a Banglalink number and Applink's one-time code; short-lived tokens, per device.
 - **Many shops, kept apart:** every route takes the shop from the sign-in; tests try every route as the wrong shop.
-- **Phone numbers are sealed** (AES-GCM) and looked up by a keyed hash, in their own table, linked only to a card code. Every SMS shows amounts only.
+- **Phone numbers are sealed** (AES-GCM) in their own table, linked only to a card code.
 - **History:** every change goes in a hash-chained log per shop.
 - **Secrets only in the server's environment,** with a secret scan on every push and over the whole history.
 
 ## Testing
 
 - **About 1,075 automated tests**, run in CI on PostgreSQL 16 (as in production) and on SQLite.
-- **No test calls Applink or OpenAI:** Applink is mocked, error codes and failed charges included, and the AI uses recorded answers.
+- **No test calls Applink or OpenAI:** Applink is mocked, failed charges included; the AI uses recorded answers.
 - **Evals:** bill reading is exact on 27 test photos (305 of 305 text fields, 409 of 409 numbers). The red team's attacks on the API, the approval path and photos all hold, and CI fails if one breaks through. [TEAM: the chat and intent results after `--record` with the OpenAI key.]
 
 > **Declarations**

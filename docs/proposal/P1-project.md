@@ -2,6 +2,8 @@
 
 *Draft for I3.5. About one page.*
 
+![LaMP logo](logos/lamp-full.png)
+
 ## LaMP in one line
 
 **Cash, stock and credit for neighbourhood pharmacies in Bangladesh, and a fair way for families to pay back what they owe, on any phone.**

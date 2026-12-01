@@ -13,18 +13,17 @@ LaMP uses **four Applink APIs on two Applink apps**, and each does a job the pro
 
 ## The owner's flow (the Flutter app)
 
-1. **Sign in.** The owner enters a Banglalink number; Applink texts a code (`/otp/request`). The code is good for 5 minutes and 5 tries (`/otp/verify`). Sign-in needs no password.
-2. **Use it free.** Today, Stock, Customers and 10 photo scans a month. From the next morning, an **8 AM SMS**: cash now, the next shortfall and what expires this week.
+1. **Sign in.** The owner enters a Banglalink number; Applink texts a code (`/otp/request`), good for 5 minutes and 5 tries (`/otp/verify`). No password.
+2. **Use it free.** Today, Stock, Customers and 10 scans a month, and from the next morning an **8 AM SMS**.
 3. **Start LaMP Plus.** The owner reads the price word for word ("BDT 50 a month from your mobile balance") and agrees; the Plus app texts its own code. When the owner types it, Applink confirms the subscription, and **the subscription notification unlocks** Cash, Plan, Approvals and Ask. A failed renewal or a cancel locks them again at once.
 4. **Buy the credit record.** "Your record for a lender costs BDT 10 once." `/caas/direct/debit` makes Banglalink text the owner a code (P1003); the owner types it (`/caas/otp/verify`, same reference, up to 3 tries). **The record unlocks only when the charging notification says S1000 and the full amount was paid.** No answer never means a second charge.
-5. **Add a family's card.** The owner records what a family owes. LaMP gives a card code and a join text to read out, share or print.
+5. **Add a family's card.** The owner records what a family owes; LaMP gives a card code and a join text.
 
 ## The family's flow (any Banglalink phone, no app)
 
-1. The family texts **`LAMP GL7KQM4XPA`** (their card code) to **21213**.
-2. LaMP subscribes that phone to the free LaMP app (`/subscription/send`). When Banglalink confirms (the subscription notification), the card turns on, and the **card SMS** arrives: the shop's name and the amount owed, never a name or a medicine.
-3. When the owner sets a plan with them (all at once, or 2 or 4 weekly parts), the **plan SMS** arrives, and a **reminder two days before** each part. Messages wait for the morning if it's night.
-4. Any time: **`LAMP`** for the balance, **`LAMP STOP`** to stop (it unsubscribes them), **`LAMP HELP`** for help. A text can only join, read a balance or stop; it can never change an amount.
+![The family texts LAMP and their code to 21213, joins free, gets a plan and reminders by SMS, and can ask for the balance or stop at any time](diagrams/p6-family-flow.svg)
+
+Every SMS shows the shop's name and the amount owed, never a name or a medicine. A text can only join, read a balance or stop; it can never change an amount.
 
 ## Rules the server follows
 
@@ -33,7 +32,7 @@ From Applink's documentation and its AI Skill, each with tests:
 - **Read the status code, not the HTTP status.** Applink answers HTTP 200 even for errors; only S1000 (and P1003 on a debit) is success. Each error code has its own outcome and a plain message.
 - **A charge is two calls**, saved as a state machine. Money moves only at `/caas/otp/verify`, and the charging notification has the last word. A stuck charge is swept and the team alerted.
 - **Callbacks are checked:** each app's four addresses carry a secret path; the application id must match; a repeated callback is recognised and changes nothing. Their bodies are never logged.
-- **Numbers in Applink's format** (`tel:8801…`), and numbers masked by Applink are handled: owners are keyed by the id the OTP returns.
+- **Numbers in Applink's format** (`tel:8801…`); owners are keyed by the id the OTP returns, so masked numbers work.
 - **Credentials only in the server's environment:** never in the app, the code or the logs.
 - **Three modes:** `mock` (tests and the judges' demo shop, which never reaches Applink), `sandbox` and `live`.
 
