@@ -44,7 +44,9 @@ void main() {
   // A fresh 11-digit Banglalink number on each run, ending 20..99: the mock's happy path
   // (endings 01..11 pick its failure scenarios).
   final phone = '019123${Random().nextInt(1000).toString().padLeft(3, '0')}${Random().nextInt(80) + 20}';
-  final today = DateTime.now().toIso8601String().substring(0, 10);
+  // The server's day is Dhaka's (UTC+6, no daylight saving), not this machine's: on a UTC
+  // CI runner they differ from 18:00 to 24:00, and a plan starting "today" was in the past.
+  final today = DateTime.now().toUtc().add(const Duration(hours: 6)).toIso8601String().substring(0, 10);
 
   test('a new owner walks the app from sign-in to the credit record', () async {
     // Sign in with the mock's code, agree to the terms.
