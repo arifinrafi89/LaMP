@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 30 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover; proposal drafts P3, P4, P8; the demo's golden figures on Render; Y3.5, the proposal's screenshots; 30 Nov: proposal draft P7; both Applink apps approved; the proposal PDF; testing on a phone).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 30 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover; proposal drafts P3, P4, P8; the demo's golden figures on Render; Y3.5, the proposal's screenshots; 30 Nov: proposal draft P7; both Applink apps approved; the proposal PDF; testing on a phone; 4 Dec handover).*
 
 **How we work (since 28 Nov)**
 
@@ -17,31 +17,35 @@
 - **Hand over before you stop.** When a limit is near, commit what you have to the task's branch, push it, and open the PR as a draft if it isn't finished. Never merge anything red. Then rewrite "Where to pick up" (in that PR) for the next person: the branch, the PR, what's done and what's next.
 - **Rules that stay:** no AI attribution in commits; never commit `.env` or keys (gitleaks checks every push); tests never call Applink or OpenAI (`APPLINK_MODE=mock`, `LLM_MODE=replay`); no customer names or medicines anywhere, amounts only.
 
-## Where to pick up (29 Nov, night handover)
+## Where to pick up (4 Dec handover)
 
-- **The state of `main`** (CI green; 1,080 server tests on SQLite, and the same suite on Postgres): flow steps 1–11, 13 and 15–18 are done, every route in the contract is built, and PRs up to #62 are merged.
-- **Open PRs, merge in this order.** Each targets `main` and sits on the one before, so its diff shows the earlier commits until they land. With merge commits (not squash), nothing needs rebasing: merge each once its CI is green.
-  1. **#64 `arifin/fix-prod-mock-signin` (P0, security):** production on the Applink mock let anyone sign in as any number with `123456`. The allow-list now applies to the mock in production, production on the mock refuses to start without one, and `applink.config.check()` finally runs `ApplinkSettings.problems()` at start-up.
-  2. **#61 `arifin/I4.2-declarations`:** `README.md`, `docs/PRIOR_WORK.md`, `THIRD_PARTY.md`, and IBM Plex Mono's licence file (I4.2).
-  3. **#63 `arifin/A1.4-render-yaml`:** `render.yaml`, `deploy/api.Dockerfile` (Render can't build `backend/Dockerfile`), `deploy/RENDER.md`, and a CI job that starts the image as production does and checks it (`deploy/smoke-image.sh`).
-  4. **#65 `arifin/I3.5-proposal-drafts`:** proposal drafts P1, P2, P5 and the 8 pages' index (`docs/proposal/`).
-  5. **#66 `arifin/A3.5-p6-draft`:** proposal draft P6, the Applink APIs and user flows.
-  6. **#67 `arifin/docs-handover-night`:** this box. Docs only.
-- **Fixed tonight (cross-testing, P0s):**
-  - **#60:** the app's default server was `lamp-api.onrender.com`, someone else's service; it is ours now, `lamp-api-k2xf`.
-  - **#62:** the server hung for ever on its first start on a fresh Postgres; it now adds the demo shop without wiping anything.
-  - **#64:** above.
-  - **#69:** the demo on Render showed BDT 14,380 short, not the proposal's 19,000: `render.yaml` now sets `DEMO_RESET_WITH_CAPTURES=true`.
-- **The real API is not deployed.** Render's `lamp-api` still runs the callback stub (`/health` answers, `/api/v1/*` is 404). Once #63 is merged, whoever has the Render login follows `deploy/RENDER.md` (about 15 minutes): make the secrets, set the environment including `APPLINK_ALLOWED_NUMBERS`, and point the service at `deploy/api.Dockerfile`. Then UptimeRobot (A0.1e) on `/api/v1/ready`. The web app (`lamp-app`) still has nowhere to be served from: Render's static sites have no Flutter.
+- **The state of `main`:** CI is green, and every PR up to #77 is merged; none is open. Flow steps 1–11, 13 and 15–18 are done, and every route in the contract is built.
+  - **Both Applink apps were approved on 30 Nov.**
+  - **The proposal PDF** is compiled (`scripts/build_proposal.py`, PRs #72, #73).
+  - **Release builds** are signed with the upload key from `key.properties` (#74).
+- **Testing on Android phones (PRs #75–#77):** `docs/ANDROID_TESTING.md` takes a tester on Linux, macOS or Windows to the app on their own phone, over wireless debugging or USB, against a test-mode server on their computer:
+  - `scripts/phone-test/start-server.sh` (`.ps1` on Windows), then `run-on-phone.sh` (`.ps1`), through `adb reverse`;
+  - debug builds may use `http` to 127.0.0.1, localhost and 10.0.2.2 only (#75);
+  - #77 fixed the server walk-through test, which failed every evening from 18:00 to 24:00 UTC: it used the runner's date, not Dhaka's.
+  - **Not done yet:** a run on a real phone. Pair one and follow the guide.
+- **Gap the phone guide found: the app has no "Open the demo shop" button.** Nothing in `mobile/` calls `POST /auth/demo`. So the judges' demo (D12) and the drawn family phone, which only demo or team-test shops get, can't be reached from the app. That is the next code step.
+- **The real API is still not deployed.** Render's `lamp-api` still runs the callback stub (`/api/v1/*` is 404). Whoever has the Render login follows `deploy/RENDER.md` (about 15 minutes).
+- **Fixed on 29 Nov (cross-testing, P0s):**
+  - **#60:** the app's default server was someone else's (`lamp-api.onrender.com`); ours is `lamp-api-k2xf`.
+  - **#62:** the first start on a fresh Postgres hung for ever.
+  - **#64:** production on the mock let anyone sign in.
+  - **#69:** the Render demo's figures.
 - **Half done:**
   - **Step 12 (MP3):** a person runs the app against a server for 10 minutes (Flutter 3.50.1). Best done on the Render service once it's deployed: that is also MP3's "production service in mock mode".
   - **Step 14 and I4.1 need the OpenAI key:** `python eval/redteam.py --record` and `python eval/intent_eval.py --record`, then commit the results with the new `eval/replay/chat` files. Until then 16 chat cases and 20 intent questions show "not run", and P5 has a `[TEAM]` gap for them.
   - **Y4.2:** a device or emulator `integration_test`, the web build's hosting and the signed APK (its key goes in GitHub secrets).
   - **The proposal:** P3, P4 and P8 are drafted (PR #68), from the repo only: they quote the demo shop's golden numbers, the eval results and the SMS texts as the server sends them, and only the market figures P1 and P2 already cite. P7 is drafted (PR #71) from `LaMP-AppQuest-market.pdf`, with Applink's 40% share as in build plan 14; P3's "what the usual tools miss" and P8's "where LaMP stands apart" also wait on that brief's part 3. Fill every `[TEAM: …]` in P1–P8.
-- **Next for whoever picks up:** design P8 (P4's six screenshots are in PR #70); then the cross-testing pass by people (plan 9.5). Before the repo goes public for submission, get Farhan's answer (I0.6): `docs/PRIOR_WORK.md` and the README declare the import with his OK marked pending.
+- **Next for whoever picks up:** the "Open the demo shop" button in the app (above); deploying the API on Render; then the cross-testing pass on phones (`docs/ANDROID_TESTING.md`). Before the repo goes public for submission, get Farhan's answer (I0.6): `docs/PRIOR_WORK.md` and the README declare the import with his OK marked pending.
 - **Only a person can do these:** deploying on Render, the MP3 app check, the `--record` runs, Farhan's OK, the video, submitting, and the other website dashboards (the Applink portal, UptimeRobot, GitHub settings).
 - **Before the final push (Stage 5, Step 3):** run the A4.3 history scan again; the commands are on A4.3's line below.
-- **Traps hit tonight:**
+- **Traps:**
+  - **Fedora's Java has no compiler,** so Gradle fails with `[JAVA_COMPILER]`. Point Flutter at a full JDK: `flutter config --jdk-dir <jdk>`.
+  - **Dates in tests are Dhaka's.** A test that takes "today" from the machine's clock breaks on a UTC runner from 18:00 to 24:00.
   - **SQLite hides lock waits.** Code that reads in one session and then runs DDL or a wipe through the engine (`db.get_bind()`) opens a second connection; on Postgres the second waits on the first for ever. Start the real image on Postgres (`DOCKER=podman deploy/smoke-image.sh <image> <url>`) when you touch start-up.
   - **The mock in production is a real login.** Its code is always `123456`; only `APPLINK_ALLOWED_NUMBERS` keeps strangers out, and it must list the demo's three numbers too (`01999990020`, `01999990030`, `01999990031`), or the demo's Plus, credit record and drawn phone fail.
   - **`lamp-api.onrender.com` and `lamp-app.onrender.com` are other people's.** Ours have Render's suffix, `-k2xf` for the API.
