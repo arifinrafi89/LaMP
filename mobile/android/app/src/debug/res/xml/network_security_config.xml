@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: plain http to a server on the developer's own machine, reached through
+     `adb reverse tcp:8000 tcp:8000` (a phone, wired or wireless) or 10.0.2.2 (the emulator).
+     Every other address stays HTTPS-only, and release builds don't get this file at all. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>
