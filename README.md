@@ -36,6 +36,8 @@ Every Applink call is made by the server, never by the app, and the credentials 
 
 ## Running it
 
+**On an Android phone**, from Linux, macOS or Windows: [`docs/ANDROID_TESTING.md`](docs/ANDROID_TESTING.md) (two scripts in `scripts/phone-test/` start a test server and put the app on the phone).
+
 **The server** (Python 3.12 or later, from `backend/`):
 
 ```bash

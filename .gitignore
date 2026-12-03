@@ -21,3 +21,6 @@ eval/spend.log
 Thumbs.db
 .vscode/
 .idea/
+
+# Phone tests: the local server's venv and database (scripts/phone-test/)
+.phone-test/
