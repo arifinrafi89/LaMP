@@ -155,6 +155,7 @@ One GitHub issue per bug in `arifinrafi89/LaMP` (plan 9.5). Include:
 | `unauthorized` next to the phone | Accept the prompt on the phone; if there is none, Developer options → Revoke USB debugging authorisations, then reconnect |
 | `adb pair` fails | The code expired (about a minute): tap Pair again. Check both are on the same Wi-Fi, with no guest network or VPN |
 | The app says it can't reach the server | Is `start-server` still running? Run `run-on-phone` again, which redoes `adb reverse` |
+| Gradle: "Toolchain installation … does not provide the required capabilities: [JAVA_COMPILER]" | Your Java is a runtime without a compiler, as Fedora's default `java-*-openjdk` is. Point Flutter at a full JDK: `flutter config --jdk-dir "<Android Studio>/jbr"` (Android Studio's own), or a JDK 17 or later from your package manager (`java-21-openjdk-devel`) or IntelliJ's `~/.jdks/` |
 | "Insecure HTTP is not allowed" | It's a release build. Use the script, which makes a debug build |
 | `flutter` says the SDK version doesn't match | Use Flutter 3.50.1: `flutter --version` |
 | Port 8000 is taken | Linux and macOS: `PORT=8010 scripts/phone-test/start-server.sh`, and the same `PORT=8010` for `run-on-phone.sh`. Windows: add `-Port 8010` to both |
