@@ -9,6 +9,13 @@
 **Families on any phone.** The shop gives each family a card code. The family texts `LAMP <code>` to 21213, joins LaMP's free Applink app, and gets their balance, the payment plan they agree with the shop, and a reminder two days before each part falls due, by SMS, in Bangla or English. Every message shows amounts only: never a name, and never a medicine.
 
 **One month at the demo shop** (Green Life Pharmacy, made-up figures that the tests reproduce exactly):
+
+```stats
+BDT 19,000 | short in 10 days, when a BDT 60,000 order falls due
+BDT 0 | left to borrow after the owner's two approvals
+BDT 11,040 | saved in the month, against BDT 13,500 profit
+4 APIs | OTP, Subscription, CaaS and SMS, each doing a real job
+```
 - A BDT 60,000 order is due in 10 days, and the shop will be **BDT 19,000 short**.
 - Without LaMP, the owner borrows it all and buys stock that will expire.
 - With LaMP, two approvals cover it: order 12 boxes of a slow seller instead of 30, and ask the supplier for 20 more days. That **saves BDT 11,040**, most of a month's BDT 13,500 profit, and the shelves stay full.

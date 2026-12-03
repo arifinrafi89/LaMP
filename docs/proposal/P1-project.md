@@ -2,6 +2,8 @@
 
 *Draft for I3.5. About one page.*
 
+![LaMP logo](logos/lamp-full.png)
+
 ## LaMP in one line
 
 **Cash, stock and credit for neighbourhood pharmacies in Bangladesh, and a fair way for families to pay back what they owe, on any phone.**
@@ -28,9 +30,10 @@ The owner signs in with a Banglalink number and a one-time code. The free plan c
 
 | Member | Role |
 |---|---|
-| [TEAM: full name], Ishmam (team lead) | The AI and the server core: the money engines, bill reading, Ask, the credit record |
-| [TEAM: full name], Arifin | The Applink layer: OTP sign-in, SMS, Subscription, CaaS, the callbacks and the jobs; hosting |
-| [TEAM: full name], Ayon | The Flutter app and its releases |
+| **Ishmam Tahmid** (team lead) | The AI and the server core: the money engines, bill reading, Ask, the credit record |
+| **Arifin Rafi** | The Applink layer: OTP sign-in, SMS, Subscription, CaaS, the callbacks and the jobs; hosting |
+| **Farhan Ishraq Ayon** | The Flutter app and its releases |
+| **Md. Ashraful** | [TEAM: his role] |
 
 [TEAM: department and year for each member, if the organisers want them.]
 
