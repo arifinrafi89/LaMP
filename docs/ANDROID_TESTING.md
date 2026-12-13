@@ -123,11 +123,14 @@ Debug builds are allowed plain `http://` to 127.0.0.1, localhost and the emulato
 7. **Credit record:** the free preview, then buy it (`123456`). Share it with one lender, and open the link.
 8. **Settings:** language Bangla and English (digits should switch too), devices, report a problem, and sign out.
 
-**The family's side: not testable from the phone yet.**
-- The drawn phone, which plays a family texting 21213, only appears in More for the demo shop (or a team-test shop).
-- The app has no "Open the demo shop" button yet: nothing in `mobile/` calls `POST /auth/demo`.
-- A shop you sign up is a normal shop, so test the owner's side. The families' SMS are covered by the server's tests.
-- The server has the demo shop on (code `lamp-demo`) for when that button exists.
+**The demo shop and the family's phone:**
+1. Sign out, or use a fresh install.
+2. On the welcome screen, tick the terms, then tap **Open the demo shop** and enter the code the server printed (`lamp-demo`). A wrong code should say so.
+3. You are in Green Life Pharmacy, the demo shop with made-up figures.
+4. **More → the drawn phone:** it plays a family texting 21213. Text `LAMP` and a card code from Customers, then `LAMP`, `LAMP STOP` and `LAMP HELP`. Set a plan for that card in Customers, and the plan SMS arrives in the thread.
+5. Check every message shows the shop's name and amounts only: never a customer's name or a medicine.
+
+A shop you sign up yourself is a normal shop and has no drawn phone.
 
 **Things that should hold everywhere:**
 - **A weak network:** turn on airplane mode mid-way. The app shows its saved screens and says it's offline. Nothing is recorded twice when the network comes back.

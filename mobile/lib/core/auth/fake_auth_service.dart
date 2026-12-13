@@ -10,6 +10,13 @@ class FakeAuthService implements AuthService {
 
   static const code = '123456';
 
+  /// The demo shop's code here; the server takes it from DEMO_CODE.
+  static const demoCode = 'LAMP-DEMO';
+
+  /// False: this "server" has no demo shop, as with DEMO_ENABLED off.
+  bool demoEnabled = true;
+  int demoOpens = 0;
+
   /// The shop a returning owner already has; null for a new owner.
   PharmacyInfo? pharmacy;
 
@@ -73,6 +80,23 @@ class FakeAuthService implements AuthService {
       ),
       pharmacy: pharmacy,
       isNew: pharmacy == null,
+    );
+  }
+
+  @override
+  Future<SignedIn> openDemo(String demoCode) async {
+    _checkOnline();
+    if (!demoEnabled) throw const ApiProblem('not_found', status: 404);
+    // The server compares the code ignoring case and outer spaces.
+    if (demoCode.trim().toUpperCase() != FakeAuthService.demoCode) {
+      throw const ApiProblem('invalid', status: 400);
+    }
+    demoOpens++;
+    return SignedIn(
+      tokens: _newPair(),
+      owner: const OwnerInfo(id: 'owner-demo', phoneMasked: '+880 19•• ••0000', language: 'en'),
+      pharmacy: const PharmacyInfo(id: 'green-life', name: 'Green Life Pharmacy', setupComplete: true),
+      isNew: false,
     );
   }
 

@@ -17,6 +17,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:lamp_shop/core/api/api_client.dart';
+import 'package:lamp_shop/core/auth/lamp_auth_service.dart';
 import 'package:lamp_shop/core/state/me.dart';
 import 'package:lamp_shop/features/approvals/approvals_models.dart';
 import 'package:lamp_shop/features/cash/cash_models.dart';
@@ -25,6 +26,7 @@ import 'package:lamp_shop/features/customers/customers_models.dart';
 import 'package:lamp_shop/features/plan/plan_models.dart';
 import 'package:lamp_shop/features/plus/plus_controller.dart';
 import 'package:lamp_shop/features/settings/settings_controller.dart';
+import 'package:lamp_shop/features/sms_phone_mock/sms_phone_controller.dart';
 import 'package:lamp_shop/features/stock/stock_models.dart';
 import 'package:lamp_shop/features/today/today_models.dart';
 
@@ -112,4 +114,24 @@ void main() {
     final devices = [for (final d in await api.get('/auth/devices') as List<dynamic>) Device.fromJson(_map(d))];
     expect(devices, isNotEmpty);
   }, skip: base.isEmpty ? 'set LAMP_LIVE_API to run against a local server' : false);
+
+  // Plan D12: "Open the demo shop" through the app's own auth client, then the
+  // drawn phone, which only the demo shop gets. LAMP_LIVE_DEMO_CODE is the
+  // server's DEMO_CODE.
+  final demoCode = Platform.environment['LAMP_LIVE_DEMO_CODE'] ?? '';
+  test('the demo shop opens by its code, with the drawn phone', () async {
+    final signed = await LampAuthService(api).openDemo(demoCode);
+    token = signed.tokens.accessToken;
+    expect(signed.pharmacy!.setupComplete, isTrue);
+    expect(MeInfo.fromJson(_map(await api.get('/me'))).demoTools, isTrue);
+
+    final reply = _map(await api.post('/demo/sms', {'text': 'LAMP HELP'}));
+    expect(reply['replies'] as List<dynamic>, isNotEmpty);
+    final thread = _map(await api.get('/demo/sms/thread'));
+    final messages = [
+      for (final m in thread['messages'] as List<dynamic>) DemoMessage.fromJson(_map(m)),
+    ];
+    expect(messages.where((m) => m.fromPhone).map((m) => m.text), contains('LAMP HELP'));
+    expect(messages.where((m) => !m.fromPhone), isNotEmpty);
+  }, skip: base.isEmpty || demoCode.isEmpty ? 'set LAMP_LIVE_API and LAMP_LIVE_DEMO_CODE' : false);
 }

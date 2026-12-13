@@ -124,6 +124,11 @@ abstract class AuthService {
 
   Future<SignedIn> verifyCode(OtpChallenge challenge, String code, DeviceInfo device);
 
+  /// The judges' demo shop (plan D12): a short code instead of a number and
+  /// an SMS. Fails with `invalid` for a wrong code and `not_found` where the
+  /// server has no demo.
+  Future<SignedIn> openDemo(String demoCode);
+
   /// A new pair, or null when the server says the session is over. Being
   /// offline throws instead: that is not a reason to sign anyone out.
   Future<TokenPair?> refresh(String? refreshToken);

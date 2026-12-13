@@ -81,6 +81,16 @@ class SessionController extends ChangeNotifier {
 
   Future<void> verifyCode(OtpChallenge challenge, String code, {required bool agreedToTerms}) async {
     final r = await _auth.verifyCode(challenge, code, await _device());
+    await _signedIn(r, agreedToTerms: agreedToTerms);
+  }
+
+  /// The judges' demo shop (plan D12): signed in by its code, no number.
+  Future<void> openDemo(String demoCode, {required bool agreedToTerms}) async {
+    final r = await _auth.openDemo(demoCode);
+    await _signedIn(r, agreedToTerms: agreedToTerms);
+  }
+
+  Future<void> _signedIn(SignedIn r, {required bool agreedToTerms}) async {
     _access = r.tokens.accessToken;
     _session = StoredSession(
       refreshToken: r.tokens.refreshToken,

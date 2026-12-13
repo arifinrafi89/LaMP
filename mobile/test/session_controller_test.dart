@@ -154,4 +154,23 @@ void main() {
     expect(s.status, SessionStatus.signedIn);
     expect(await store.read(), isNotNull);
   });
+
+  test('the demo shop signs in by its code, is stored and records the terms (plan D12)', () async {
+    final s = session();
+    await s.restore();
+    await s.openDemo('lamp-demo', agreedToTerms: true);
+    expect(s.status, SessionStatus.signedIn);
+    expect(s.pharmacy!.setupComplete, isTrue);
+    expect(auth.demoOpens, 1);
+    expect(auth.termsAccepted, 1);
+    expect(await store.read(), isNotNull);
+  });
+
+  test('a wrong demo code leaves the phone signed out, with nothing stored', () async {
+    final s = session();
+    await s.restore();
+    await expectLater(s.openDemo('wrong', agreedToTerms: true), throwsA(isA<ApiProblem>()));
+    expect(s.status, SessionStatus.signedOut);
+    expect(await store.read(), isNull);
+  });
 }

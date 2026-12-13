@@ -35,6 +35,12 @@ class LampAuthService implements AuthService {
   }
 
   @override
+  Future<SignedIn> openDemo(String demoCode) async {
+    final j = await _api.post('/auth/demo', {'demo_code': demoCode.trim()});
+    return SignedIn.fromJson(_map(j));
+  }
+
+  @override
   Future<TokenPair?> refresh(String? refreshToken) async {
     try {
       final j = await _api.post(
