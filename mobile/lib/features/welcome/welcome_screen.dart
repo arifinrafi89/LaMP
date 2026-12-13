@@ -22,7 +22,8 @@ import '../../widgets/ui/lamp_ui.dart';
 /// The welcome, number and code steps and the resend timer keep their look.
 /// Google, the seat picker and registration are gone; a language choice and
 /// the terms consent are new. On success the router moves on by itself:
-/// to Setup for a new shop, to Today for a returning owner.
+/// to Setup for a new shop, to Today for a returning owner. "Open the demo
+/// shop" signs the judges in with a short code instead (plan D12).
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -30,7 +31,7 @@ class WelcomeScreen extends StatefulWidget {
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-enum _Step { welcome, phone, code }
+enum _Step { welcome, phone, code, demo }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   static const _codeLength = 6;
@@ -39,6 +40,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   bool _agreed = false;
   final _phone = TextEditingController();
   final _code = TextEditingController();
+  final _demoCode = TextEditingController();
   OtpChallenge? _challenge;
 
   bool _busy = false;
@@ -52,6 +54,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     _ticker?.cancel();
     _phone.dispose();
     _code.dispose();
+    _demoCode.dispose();
     super.dispose();
   }
 
@@ -110,6 +113,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     if (mounted && _error != null) _code.clear();
   }
 
+  Future<void> _openDemo() async {
+    if (_demoCode.text.trim().isEmpty) return;
+    final session = context.read<SessionController>();
+    final l = L10n.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await session.openDemo(_demoCode.text, agreedToTerms: _agreed);
+    } on ApiProblem catch (p) {
+      if (!mounted) return;
+      LumaHaptics.reject();
+      setState(() => _error = switch (p.code) {
+            'invalid' => l.demoCodeWrong,
+            'not_found' => l.demoUnavailable,
+            _ => problemMessage(l, p),
+          });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   void _startCooldown(Duration wait) {
     _canResendAt = DateTime.now().add(wait);
     _ticker?.cancel();
@@ -134,6 +160,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       _Step.welcome => _welcome(context),
       _Step.phone => _phoneStep(context),
       _Step.code => _codeStep(context),
+      _Step.demo => _demoStep(context),
     };
     return PopScope(
       canPop: _step == _Step.welcome,
@@ -200,6 +227,52 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           icon: const Icon(Icons.smartphone_outlined, size: IconSize.md),
           label: Text(l.welcomeContinue),
           style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        ),
+        const SizedBox(height: Gap.sm),
+        TextButton(
+          key: const ValueKey('open-demo'),
+          onPressed: _agreed && !_busy ? () => _go(_Step.demo) : null,
+          child: Text(l.welcomeOpenDemo),
+        ),
+      ],
+    );
+  }
+
+  Widget _demoStep(BuildContext context) {
+    final c = context.lamp;
+    final l = L10n.of(context);
+    return ListView(
+      key: const ValueKey('demo'),
+      padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, Gap.xl),
+      children: [
+        _backButton(context, () => _go(_Step.welcome)),
+        const SizedBox(height: Gap.lg),
+        Text(l.demoTitle, style: LaMPType.title.copyWith(color: c.ink)),
+        const SizedBox(height: Gap.xs),
+        Text(l.demoSubtitle, style: LaMPType.body.copyWith(color: c.inkMuted)),
+        const SizedBox(height: Gap.xl),
+        Text(l.demoCodeLabel, style: LaMPType.meta.copyWith(color: c.inkMuted)),
+        const SizedBox(height: Gap.sm),
+        TextField(
+          key: const ValueKey('demo-code-field'),
+          controller: _demoCode,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          enableSuggestions: false,
+          textInputAction: TextInputAction.done,
+          style: LaMPType.monoBody.copyWith(color: c.ink),
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.storefront_outlined)),
+          onChanged: (_) => setState(() => _error = null),
+          onSubmitted: (_) => _busy ? null : _openDemo(),
+        ),
+        LampErrorText(_error),
+        const SizedBox(height: Gap.xl),
+        ElevatedButton(
+          key: const ValueKey('open-demo-confirm'),
+          onPressed: _busy || _demoCode.text.trim().isEmpty ? null : _openDemo,
+          style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          child: Text(_busy ? l.checking : l.demoOpen),
         ),
       ],
     );

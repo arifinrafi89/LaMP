@@ -116,6 +116,8 @@ jobs:
       APPLINK_MODE: mock
       DEV_MODE: "true"
       DATABASE_URL: sqlite:////tmp/lamp-live.db
+      DEMO_ENABLED: "true"
+      DEMO_CODE: ci-demo-code   # a local test server's demo code, not a secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -139,6 +141,7 @@ jobs:
         working-directory: mobile
         env:
           LAMP_LIVE_API: http://127.0.0.1:8765/api/v1
+          LAMP_LIVE_DEMO_CODE: ci-demo-code
         run: |
           flutter pub get
           flutter test test/server

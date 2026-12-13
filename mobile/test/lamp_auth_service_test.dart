@@ -137,4 +137,28 @@ void main() {
     await s.signOut();
     expect(sent.single.url.path, '/api/v1/auth/sign-out');
   });
+
+  test('the demo shop sends only its code, trimmed, and reads the session (plan D12)', () async {
+    final s = service((_) async => json({
+          'access_token': 'acc',
+          'expires_at': '2026-12-13T10:15:00+06:00',
+          'refresh_token': 'ref',
+          'owner': {'id': 'o-demo', 'phone_masked': '+880 19•• ••0000', 'language': 'en'},
+          'pharmacy': {'id': 'green-life', 'name': 'Green Life Pharmacy', 'setup_complete': true},
+          'is_new': false,
+        }));
+    final signedIn = await s.openDemo('  lamp-demo ');
+    expect(sent.single.url.path, '/api/v1/auth/demo');
+    expect(bodyOf(sent.single), {'demo_code': 'lamp-demo'});
+    expect(signedIn.tokens.accessToken, 'acc');
+    expect(signedIn.pharmacy!.name, 'Green Life Pharmacy');
+    expect(signedIn.pharmacy!.setupComplete, isTrue);
+    expect(signedIn.isNew, isFalse);
+  });
+
+  test('a wrong demo code comes back as invalid', () async {
+    final s = service((_) async => json({'code': 'invalid', 'detail': "That demo code isn't right."}, 400));
+    await expectLater(
+        s.openDemo('nope'), throwsA(isA<ApiProblem>().having((p) => p.code, 'code', 'invalid')));
+  });
 }
