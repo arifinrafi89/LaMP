@@ -65,8 +65,12 @@ class PurchaseController extends ChangeNotifier {
   String? _chargeId;
   int? _attemptsLeft;
 
+  /// Whether a code was sent for this charge. A fresh charge also says how
+  /// many tries it has, and that is not a wrong code.
+  bool _codeTried = false;
+
   /// After a wrong code.
-  int? get attemptsLeft => _attemptsLeft;
+  int? get attemptsLeft => _codeTried ? _attemptsLeft : null;
 
   String? _reason;
 
@@ -89,6 +93,7 @@ class PurchaseController extends ChangeNotifier {
     _problem = null;
     _reason = null;
     _attemptsLeft = null;
+    _codeTried = false;
     _set(PurchaseStage.starting);
     try {
       final j = await _api.post(_base, null, idempotent: true);
@@ -103,6 +108,7 @@ class PurchaseController extends ChangeNotifier {
     final id = _chargeId;
     if (id == null) return;
     _problem = null;
+    _codeTried = true;
     _set(PurchaseStage.checking);
     try {
       final j = await _api.post('$_base/$id/otp', {'otp': otp});
