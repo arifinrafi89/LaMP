@@ -115,6 +115,15 @@ void main() {
       expect(sent.where((r) => r.url.path.endsWith('/purchases')), hasLength(1), reason: 'no new debit, ever');
     });
 
+    test('a new code: no wrong-code count before any code is tried', () async {
+      // The server says how many tries a fresh charge has (3); that is not a wrong code.
+      reply = (_) => json(charge('OTP_SENT', attemptsLeft: 3), 201);
+      final p = purchase();
+      await p.start();
+      expect(p.stage, PurchaseStage.code);
+      expect(p.attemptsLeft, isNull);
+    });
+
     test('not enough balance: the reason, and nothing was charged', () async {
       reply = (req) => req.url.path.endsWith('/purchases')
           ? json(charge('OTP_SENT'), 201)

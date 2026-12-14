@@ -57,7 +57,8 @@ void main() {
       final r = jsonDecode(fixture(bought ? 'credit_record_bought' : 'credit_record')) as Map<String, dynamic>;
       return json({...r, if (bought) 'shares': shares});
     }
-    if (p == '$base/credit-record/purchases') return json(charge('OTP_SENT'), 201);
+    // As the server answers: a fresh charge says it has 3 tries.
+    if (p == '$base/credit-record/purchases') return json(charge('OTP_SENT', left: 3), 201);
     if (p.endsWith('/purchases/ch-1/otp')) {
       final b = jsonDecode(req.body) as Map;
       if (b['otp'] == '000000') return json(charge('OTP_SENT', left: 2));
@@ -185,6 +186,13 @@ void main() {
       await tapKey(tester, 'credit-pay');
       expect(find.text('Enter the 6-digit code.'), findsOneWidget);
       expect(sent.where((r) => r.url.path.endsWith('/otp')), isEmpty);
+    });
+
+    testWidgets('a new code: no wrong-code message before a code is typed', (tester) async {
+      await open(tester, '/credit-record');
+      await tapKey(tester, 'credit-buy');
+      expect(find.byKey(const ValueKey('credit-code')), findsOneWidget);
+      expect(find.textContaining("That code isn't right"), findsNothing);
     });
 
     testWidgets('a wrong code: how many tries are left, same charge', (tester) async {
