@@ -4,7 +4,7 @@ AppQuest 2.0 · team IUT_GrandHackAuto · English · aim **1:50**, never over **
 
 Draft 3 takes Ishmam's notes on draft 2: a team intro at the start, the rest as it was, and **keywords on screen instead of sentence captions**.
 
-**Length:** the voice below is **238 words**. That is about 1:42 at 140 words a minute, or 1:50 at 130. With a short breath between sections it lands at about 1:50 to 1:58.
+**Length:** the voice below is **241 words**. That is about 1:43 at 140 words a minute, or 1:51 at 130. With a short breath between sections it lands at about 1:50 to 1:58.
 
 **The feeling:** warm and lively, not a sales pitch. It's the story of one owner and the families who buy from the shop on trust: the worry, the relief, and the money kept. Speak with feeling, as if telling a friend about something you're proud of.
 
