@@ -33,4 +33,12 @@ No cards or wallets: Banglalink bills the owner's balance, where shop software h
 
 <div class="cards"><div class="card"><h4>Banglalink</h4>An SMS to numbers in the pilot district; a place in the Applink store.</div><div class="card"><h4>Chemists' association</h4>Demos at district meetings [6]; free Plus for 3 months, if Applink agrees.</div><div class="card"><h4>Medical reps</h4>They visit every shop each week [25]: a leaflet with a QR code.</div><div class="card amber"><h4>Families' SMS</h4>The card SMS ends: "Run a shop? Get LaMP free."</div></div>
 
-*Sources (full links in the market brief): [6] Financial Express, chemists demand 25% commission; [16] Financial Express, BRAC Bank nano loans; [18] Daily Star, e-loans up to Tk 50,000; [20] TBS, what banks still cannot see; [23] BDStall listings; [25] Financial Express, medical representatives.*
+```sources
+Sources, from our market brief:
+[6] Financial Express, chemists and druggists demand a 25% commission | https://today.thefinancialexpress.com.bd/print/chemists-druggists-demand-25pc-hike-in-commission-from-pharma-cos-1760032468
+[16] Financial Express, BRAC Bank nano loans up to Tk 50,000 | https://thefinancialexpress.com.bd/trade/brac-bank-launches-nano-loans-of-up-to-tk-50000-for-bkash-merchants
+[18] Daily Star, banks cleared for e-loans up to Tk 50,000 | https://www.thedailystar.net/business/news/banks-cleared-launch-e-loan-tk-50000-4173236
+[20] TBS, what Bangladesh's banks still cannot see | https://www.tbsnews.net/thoughts/funding-unfundable-what-bangladeshs-banks-still-cannot-see-1484816
+[23] BDStall, pharmacy software listings | https://www.bdstall.com/details/pharmacy-management-software-30582/
+[25] Financial Express, medical representative turnover | https://thefinancialexpress.com.bd/views/reviews/medical-representative-turnover-intention-a-growing-concern-in-bangladeshs-pharmaceuticals-industry
+```

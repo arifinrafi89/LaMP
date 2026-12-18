@@ -21,4 +21,14 @@ BDT 38,000 | owed by families, with no plan or reminder
 
 **A fix has to:** read the paper the shop already has · show the short day before it comes · borrow only what is left · reach the family on any phone, amounts only · cost nothing to start.
 
-*Sources, from our market brief: [3] MDPI Pharmacy 13(1):26, 2025; [6] retailers' associations on the commission cut; [8] BTRC via the Daily Star, Q3 2026; [9] Dhaka Tribune, "the future of 60M button phones"; [12] Daily Star; [13] Daily Sun; [14] TBS, TallyKhata; [15] Hishabee, 2026.*
+```sources
+Sources, from our market brief:
+[3] MDPI Pharmacy 13(1):26, 2025 | https://doi.org/10.3390/pharmacy13010026
+[6] Financial Express, chemists and druggists demand a 25% commission | https://today.thefinancialexpress.com.bd/print/chemists-druggists-demand-25pc-hike-in-commission-from-pharma-cos-1760032468
+[8] Daily Star, internet use climbs in Q3 (BTRC operator figures) | https://www.thedailystar.net/business/news/internet-use-climbs-steadily-q3-4215836
+[9] Dhaka Tribune, the future of 60M button phones | https://www.dhakatribune.com/feature/tech/423989/the-future-of-60m-button-phones-in-bangladesh
+[12] Daily Star, PulseTech raises USD 3M | https://www.thedailystar.net/tech-startup/news/bangladeshi-startup-pulsetech-raises-3m-bid-tackle-counterfeit-medicines-4050016
+[13] Daily Sun, PulseTech and 15,000 Dhaka pharmacies | https://www.daily-sun.com/scitech/837510/pulse-tech-enables-15-000-dhaka-pharmacies-to-source-genuine-medicines
+[14] TBS, TallyKhata: digitising credit | https://www.tbsnews.net/feature/panorama/tallykhata-digitising-culture-buying-and-selling-credit-154465
+[15] Hishabee, pharmacy software guide, 2026 | https://www.hishabee.io/blog/pharmacy-management-software-2026
+```

@@ -8,6 +8,8 @@ shown highlighted, so nothing unfinished goes out by accident; the script also l
 
 Two additions to plain Markdown:
 - a ```stats block draws a row of figure cards, one per line, written `figure | what it means`;
+- a ```sources block lists the page's sources, each with its link: a first line that introduces
+  them, then one line per source, written `[n] name | https://link`;
 - an image from diagrams/ (an SVG) is drawn full width as a diagram.
 A list needs no blank line before it: the script adds one, so a list never runs into its paragraph.
 
@@ -18,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+from html import escape as html_escape
 from pathlib import Path
 
 import markdown
@@ -90,6 +93,10 @@ img.diagram { width: 100%; height: auto; display: block; margin: 2px 0 6px; }
 .card.amber { border-top-color: #b7791f; background: #fff7e0; border-color: #f0dcae; }
 .card.amber h4 { color: #8a5a12; }
 em.src, p.src { font-size: 8pt; color: #555; }
+.refs { font-size: 7.8pt; line-height: 1.3; color: #555; margin: 4px 0 0; }
+.refs p { margin: 0; }
+.refs .head { font-style: italic; }
+.refs a { color: #0f6e56; text-decoration: none; overflow-wrap: anywhere; }
 """
 
 
@@ -106,6 +113,21 @@ def _blank_before_lists(lines: list[str]) -> list[str]:
             out.append("")
         out.append(ln)
     return out
+
+
+def _sources(m: re.Match) -> str:
+    """A ```sources block: the first line introduces them, then `[n] name | https://link` per line.
+    Each link is printed (without https://www.) and clickable in the PDF."""
+    head, *rows = [ln.strip() for ln in m.group(1).strip().splitlines() if ln.strip()]
+    out = [f'<p class="head">{html_escape(head)}</p>']
+    for row in rows:
+        name, _, url = row.rpartition("|")
+        url = url.strip()
+        if not name or not url.startswith("https://"):
+            sys.exit(f"A source needs `[n] name | https://link`: {row!r}")
+        shown = re.sub(r"^https://(www\.)?", "", url)
+        out.append(f'<p>{html_escape(name.strip())}: <a href="{html_escape(url)}">{html_escape(shown)}</a></p>')
+    return f'<div class="refs">{"".join(out)}</div>\n'
 
 
 def _stats(m: re.Match) -> str:
@@ -127,6 +149,7 @@ def page_html(path: Path) -> tuple[str, list[str]]:
     text = "\n".join(_blank_before_lists(body))
     gaps = re.findall(r"\[TEAM:[^\]]*\]", text)
     text = re.sub(r"^```stats\n(.*?)^```", _stats, text, flags=re.S | re.M)
+    text = re.sub(r"^```sources\n(.*?)^```", _sources, text, flags=re.S | re.M)
     html = markdown.markdown(text, extensions=["tables", "sane_lists", "fenced_code"])
     html = re.sub(r'<img alt="([^"]*)" src="(diagrams/[^"]+)"', r'<img class="diagram" alt="\1" src="\2"', html)
     html = re.sub(r'<img alt="([^"]*)" src="(logos/[^"]+)"', r'<img class="logo" alt="\1" src="\2"', html)

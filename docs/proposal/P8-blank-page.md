@@ -32,4 +32,8 @@ USD 0.0005 | to read one bill
 
 Of 512 health-tech startups in Bangladesh [24], none we found **reads the shop's own paper**, **plans the short day before any loan while selling no medicine**, and **reaches the family on a button phone**, which about 60 million people still use [9].
 
-*Sources (links in our market brief): [9] Dhaka Tribune; [24] Tracxn, Nov 2026.*
+```sources
+Sources, from our market brief:
+[9] Dhaka Tribune, the future of 60M button phones | https://www.dhakatribune.com/feature/tech/423989/the-future-of-60m-button-phones-in-bangladesh
+[24] Tracxn, health-tech startups in Bangladesh, Nov 2026 | https://tracxn.com/d/explore/healthtech-startups-in-bangladesh/__aA2UNIfBCLiWMXsaQKZbrLTpltfvnFU7qQb7FFdBmA8
+```
