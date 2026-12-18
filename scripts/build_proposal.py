@@ -44,6 +44,9 @@ section:last-child { page-break-after: auto; break-after: auto; }
 .top { display: flex; justify-content: space-between; align-items: center; font-size: 8pt; color: #fff;
        background: #0f6e56; padding: 3px 8px; border-radius: 3px; margin-bottom: 8px; }
 .top b { color: #ffd166; font-weight: 600; }
+.teamline { font-size: 12.5pt; color: #0f6e56; margin: 0 0 8px; }
+.teamline b { font-size: 13.5pt; }
+.teamline span { font-size: 10.5pt; color: #1c1c1c; }
 h1 { font-size: 16pt; color: #0f6e56; margin: 0 0 6px; padding-bottom: 3px; border-bottom: 2px solid #ffd166; }
 h2 { font-size: 11.5pt; color: #0f6e56; margin: 10px 0 4px; padding-left: 6px; border-left: 3px solid #ffd166; }
 p { margin: 0 0 6px; }
@@ -149,7 +152,7 @@ def main() -> None:
         all_gaps += [(f.name, g) for g in gaps]
         sections.append(f'<section><div class="top"><span><img src="logos/lamp-mark-white.png" alt="">'
                         f'<b>LaMP</b> · Last Mile Pharmacy, on Applink</span>'
-                        f'<span>AppQuest 2.0 · page {n} of 8</span></div>{html}</section>')
+                        f'<span>Team <b>IUT_GrandHackAuto</b> · AppQuest 2.0 · page {n} of 8</span></div>{html}</section>')
     HTML.write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LaMP proposal</title>'
                     f'<style>{CSS}</style></head><body>{"".join(sections)}</body></html>', encoding="utf-8")
     subprocess.run([browser(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",

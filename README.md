@@ -2,7 +2,7 @@
 
 **LaMP helps small pharmacies in Bangladesh keep track of their bills, stock, cash and what customers owe.** The owner photographs a supplier's bill or a page of the sales book, and LaMP reads it, checks it and keeps the books. It warns when cash will run short and what to do about it. Customers' families get their balance and payment reminders by SMS on any phone, through Banglalink's Applink.
 
-Built by team **IUT_GrandHackAuto** (Track A, Islamic University of Technology) for **AppQuest 2.0**: Ishmam Tahmid (team lead; AI and the server core), Arifin Rafi (the Applink layer and its testing), Farhan Ishraq Ayon (the Flutter app and releases) and Md. Ashraful.
+Built by team **IUT_GrandHackAuto** (Track A, Islamic University of Technology) for **AppQuest 2.0**: Ishmam Tahmid (team lead; AI and the server core), Arifin Rafi (the Applink layer and its testing), Farhan Ishraq Ayon (the Flutter app and releases) and Md. Ashraful Islam.
 
 ## What it does
 

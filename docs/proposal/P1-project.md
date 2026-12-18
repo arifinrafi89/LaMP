@@ -4,6 +4,8 @@
 
 ![LaMP logo](logos/lamp-full.png)
 
+<p class="teamline"><b>Team IUT_GrandHackAuto</b> · Track A · IUT<br><span>Ishmam Tahmid (c) · Arifin Rafi · Farhan Ishraq Ayon · Md. Ashraful Islam</span></p>
+
 ## LaMP in one line
 
 **Cash, stock and credit for neighbourhood pharmacies in Bangladesh, and a fair way for families to pay back what they owe, on any phone.**
@@ -28,6 +30,6 @@ The owner photographs a bill; LaMP turns it into clear accounts, warns days befo
 
 **Track A (Inter-University) · Islamic University of Technology (IUT)**
 
-**Members:** Ishmam Tahmid (team lead) · Arifin Rafi · Farhan Ishraq Ayon · Md. Ashraful
+**Members:** Ishmam Tahmid (team lead) · Arifin Rafi · Farhan Ishraq Ayon · Md. Ashraful Islam
 
 *Sources, from our market brief: [3] MDPI Pharmacy 13(1):26, 2025; [8] BTRC operator figures via the Daily Star, Q3 2026.*
