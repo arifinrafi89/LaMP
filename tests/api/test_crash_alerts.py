@@ -54,3 +54,27 @@ def test_no_settings_no_email(monkeypatch):
     calls = []
     monkeypatch.setattr(mailer, "_post", lambda body: calls.append(body) or 201)
     assert not mailer.alert("x", "s", "t", background=False) and calls == []
+
+
+def test_a_crash_on_a_callback_path_never_carries_the_secret(sent, client):
+    """Applink's callback paths hold the secret (/applink/{app}/{secret}/...): the email's
+    subject and body, and the audit log's route, show *** instead (app/logsafe.py)."""
+    secret = "Zx9_test-callback-secret-that-must-never-be-emailed-0123456789"
+
+    def boom():
+        raise RuntimeError("boom")
+    app.add_api_route("/applink/{app}/{secret}/_boom", boom)
+    try:
+        c = TestClient(app, raise_server_exceptions=False, headers=client.headers)
+        assert c.get(f"/applink/core/{secret}/_boom").status_code == 500
+        import time
+        for _ in range(50):
+            if sent:
+                break
+            time.sleep(0.02)
+        [mail] = sent
+        assert "GET /applink/core/***/_boom" in mail["subject"]
+        assert secret not in mail["subject"] and secret not in mail["textContent"]
+    finally:
+        boom_path = "/applink/{app}/{secret}/_boom"
+        app.router.routes[:] = [r for r in app.router.routes if getattr(r, "path", "") != boom_path]

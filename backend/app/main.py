@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, inspect, select
 
+from app import logsafe
 from app.api import lender_page, problems
 from app.api.routes import router
 from app.config import registry_secret, settings
@@ -104,6 +105,7 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
+logsafe.install()  # the access log prints paths, and Applink's callback paths hold the secret
 app = FastAPI(title="LaMP-Copilot API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
@@ -132,9 +134,10 @@ def _log_system_error(route: str, error: str, at: str, rid: str) -> None:
 @app.exception_handler(Exception)
 async def crash_alert(request: Request, exc: Exception):
     """Any unhandled error: a plain 500 with a request id, a system_error log event, and an
-    email to the admin (engines/mailer.py). No request data goes into the log or the email."""
+    email to the admin (engines/mailer.py). No request data goes into the log or the email,
+    and an Applink callback's path has its secret hidden (logsafe.py)."""
     rid = uuid.uuid4().hex[:12]
-    where = f"{request.method} {request.url.path}"
+    where = f"{request.method} {logsafe.hide(request.url.path)}"
     frame = traceback.extract_tb(exc.__traceback__)[-1] if exc.__traceback__ else None
     at = f"{Path(frame.filename).name}:{frame.lineno} in {frame.name}" if frame else "unknown"
     # Email first; the log line goes on a background thread, since the database may be what failed.
