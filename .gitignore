@@ -24,3 +24,11 @@ Thumbs.db
 
 # Phone tests: the local server's venv and database (scripts/phone-test/)
 .phone-test/
+
+# The demo film: takes, renders, footage and voice clips stay local (video/README.md)
+video/takes/
+video/out/
+video/.work/
+video/footage/
+video/voice/
+*.mp4
