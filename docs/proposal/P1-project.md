@@ -32,4 +32,8 @@ The owner photographs a bill; LaMP turns it into clear accounts, warns days befo
 
 **Members:** Ishmam Tahmid (team lead) · Arifin Rafi · Farhan Ishraq Ayon · Md. Ashraful Islam
 
-*Sources, from our market brief: [3] MDPI Pharmacy 13(1):26, 2025; [8] BTRC operator figures via the Daily Star, Q3 2026.*
+```sources
+Sources, from our market brief:
+[3] MDPI Pharmacy 13(1):26, 2025 | https://doi.org/10.3390/pharmacy13010026
+[8] Daily Star, internet use climbs in Q3 (BTRC operator figures) | https://www.thedailystar.net/business/news/internet-use-climbs-steadily-q3-4215836
+```

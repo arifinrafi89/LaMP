@@ -13,7 +13,7 @@ AppQuest's fixed order (participant guide, Part A). One file per page; Ishmam co
 | P7 | Revenue model, 6-month plan, promotion | Arifin | [`P7-revenue.md`](P7-revenue.md), from the market brief |
 | P8 | Blank Page Challenge | Ayon, all content | [`P8-blank-page.md`](P8-blank-page.md); the page's design still to do |
 
-**The PDF:** `python scripts/build_proposal.py` compiles the 8 pages into [`LaMP-proposal.pdf`](LaMP-proposal.pdf), one A4 page each, and lists every `[TEAM: …]` still open (they show highlighted in the PDF). It needs `pip install markdown` and Chrome or Edge. Each page must fit on one sheet; since 1 Dec all 8 do, in Times New Roman at 10.5 pt. A ```` ```stats ```` block draws figure cards (one per line, `figure | what it means`), and an SVG in `diagrams/` is drawn full width.
+**The PDF:** `python scripts/build_proposal.py` compiles the 8 pages into [`LaMP-proposal.pdf`](LaMP-proposal.pdf), one A4 page each, and lists every `[TEAM: …]` still open (they show highlighted in the PDF). It needs `pip install markdown` and Chrome or Edge. Each page must fit on one sheet; since 1 Dec all 8 do, in Times New Roman at 10.5 pt. A ```` ```stats ```` block draws figure cards (one per line, `figure | what it means`), a ```` ```sources ```` block lists a page's sources with their links (a first line, then `[n] name | https://link` per source), and an SVG in `diagrams/` is drawn full width.
 
 **Rules for every page:**
 - Describe what is built and on `main`, not the idea PDF: USSD was dropped on 27 Nov, and families join by texting `LAMP <code>` to 21213.

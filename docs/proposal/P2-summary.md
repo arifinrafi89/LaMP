@@ -27,4 +27,7 @@ BDT 11,040 | saved in the month, against BDT 13,500 profit
 
 <div class="cards"><div class="card amber"><h4>Trust</h4>The AI reads and explains; tested code does every sum. Nothing moves without the owner's yes.</div><div class="card amber"><h4>Business</h4>Banglalink bills the owner's balance: no cards or wallets. Families pay nothing (P7).</div><div class="card amber"><h4>Where it stands</h4>Built and tested: 1,084 tests on PostgreSQL in CI. Both Applink apps approved on 30 Nov.</div></div>
 
-*Sources: [3] MDPI Pharmacy, 2025, via the market brief.*
+```sources
+Source, from our market brief:
+[3] MDPI Pharmacy 13(1):26, 2025 | https://doi.org/10.3390/pharmacy13010026
+```
