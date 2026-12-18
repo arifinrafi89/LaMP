@@ -17,6 +17,8 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.applink.client.mock import OTP as MOCK_CODE
+from app.applink.config import get_settings as applink_settings
 from app.auth import ratelimit, sessions
 from app.auth.ratelimit import Limit
 from app.config import settings
@@ -50,7 +52,8 @@ def _version(request: Request) -> str:
 @router.get("/app/config", response_model=AppConfigOut)
 def app_config() -> AppConfigOut:
     return AppConfigOut(min_version=settings.app_min_version, latest_version=settings.app_latest_version,
-                        play_url=settings.play_url, maintenance=settings.maintenance, flags=dict(settings.app_flags))
+                        play_url=settings.play_url, maintenance=settings.maintenance, flags=dict(settings.app_flags),
+                        test_code=MOCK_CODE if applink_settings().mode == "mock" else None)
 
 
 @owner_router.get("/pharmacies/{pid}/usage", response_model=UsageOut)

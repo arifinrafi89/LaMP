@@ -51,10 +51,24 @@ class AppConfigController extends ChangeNotifier {
   String? _playUrl;
   String? get playUrl => _playUrl;
 
+  /// The Applink mock's code while the server runs the mock (test mode), else null.
+  String? _testCode;
+  String? get testCode => _testCode;
+
+  bool _read = false;
+
+  /// Reads the config again if the launch read failed (Render's free server
+  /// sleeps, and its first answer can come after the app's timeout).
+  Future<void> ensureRead() async {
+    if (!_read) await load();
+  }
+
   Future<void> load() async {
     try {
       final j = await _api.get('/app/config') as Map<String, dynamic>;
       _playUrl = j['play_url'] as String?;
+      _testCode = j['test_code'] as String?;
+      _read = true;
       if (j['maintenance'] == true) {
         _state = UpdateState.maintenance;
       } else if (compareVersions(appVersion, (j['min_version'] as String?) ?? '') < 0) {

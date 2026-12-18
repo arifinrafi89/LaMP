@@ -18,8 +18,19 @@ def test_app_config_needs_no_sign_in(anon, monkeypatch):
     r = anon.get("/api/v1/app/config")
     assert r.status_code == 200
     assert r.json() == {"min_version": "0.2.0", "latest_version": settings.app_latest_version,
-                        "play_url": settings.play_url, "maintenance": False, "flags": {"ask_tools": True}}
+                        "play_url": settings.play_url, "maintenance": False, "flags": {"ask_tools": True},
+                        "test_code": "123456"}  # tests run the Applink mock
     assert "bd.lamp.shop" in settings.play_url  # the app's applicationId
+
+
+def test_app_config_gives_the_test_code_only_while_applink_is_the_mock(anon, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.api import support
+
+    for mode, code in (("mock", "123456"), ("sandbox", None), ("live", None)):
+        monkeypatch.setattr(support, "applink_settings", lambda mode=mode: SimpleNamespace(mode=mode))
+        assert anon.get("/api/v1/app/config").json()["test_code"] == code, mode
 
 
 def test_usage_on_the_free_plan(client, free_plan, api_db):

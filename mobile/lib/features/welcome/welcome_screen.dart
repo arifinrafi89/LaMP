@@ -15,6 +15,7 @@ import '../../core/state/locale_controller.dart';
 import '../../core/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/lamp_mark.dart';
+import '../../widgets/ui/lamp_code_field.dart';
 import '../../widgets/ui/lamp_ui.dart';
 
 /// Welcome, number and code (adapted from lamp-flutter's sign_in_screen).
@@ -346,6 +347,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             if (v.length == _codeLength && !_busy) _confirmCode();
           },
         ),
+        const LampTestCodeHint(),
         LampErrorText(_error),
         const SizedBox(height: Gap.xl),
         ElevatedButton(

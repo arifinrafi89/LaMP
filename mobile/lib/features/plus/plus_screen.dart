@@ -208,6 +208,7 @@ class _PlusViewState extends State<_PlusView> {
           Text(l.plusCodeBody, style: LaMPType.body.copyWith(color: c.inkMuted)),
           const SizedBox(height: Gap.md),
           LampCodeField(key: const ValueKey('plus-code'), controller: _code, label: l.codeTitle),
+          const LampTestCodeHint(),
           const SizedBox(height: Gap.md),
           button('plus-confirm', l.plusStart, () {
             final code = readCode(_code.text);

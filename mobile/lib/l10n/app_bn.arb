@@ -313,6 +313,7 @@
   "supplierNumber": "তাদের নম্বর: {phone}",
   "checkAgain": "আবার দেখুন",
   "otpBadCode": "৬ সংখ্যার কোড লিখুন।",
+  "testCodeHint": "টেস্ট মোড: কোড {code}",
   "creditPreview": "{months} মাসে {total}টি বিলের {paid}টি সময়মতো পরিশোধ",
   "creditNoBills": "এখনো সরবরাহকারীর কোনো বিল নেই। আগে কয়েকটি স্ক্যান করুন।",
   "creditBuy": "৳১০-এ আমার রেকর্ড নিন",

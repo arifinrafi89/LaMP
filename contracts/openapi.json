@@ -7252,6 +7252,17 @@
             },
             "type": "object",
             "title": "Flags"
+          },
+          "test_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Code"
           }
         },
         "additionalProperties": false,

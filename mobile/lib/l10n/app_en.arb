@@ -719,6 +719,14 @@
   },
   "checkAgain": "Check again",
   "otpBadCode": "Enter the 6-digit code.",
+  "testCodeHint": "Test mode: the code is {code}",
+  "@testCodeHint": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "creditPreview": "{paid} of {total} bills paid on time, over {months} months",
   "@creditPreview": {
     "placeholders": {
