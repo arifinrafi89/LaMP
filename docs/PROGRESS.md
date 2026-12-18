@@ -1,6 +1,6 @@
 # LaMP progress tracker
 
-*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 30 Nov 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover; proposal drafts P3, P4, P8; the demo's golden figures on Render; Y3.5, the proposal's screenshots; 30 Nov: proposal draft P7; both Applink apps approved; the proposal PDF; testing on a phone; 4 Dec handover; the demo shop button).*
+*How much of the build plan is done. Task ids and details are in [`LaMP-Build-Plan.md`](LaMP-Build-Plan.md), section 7 (the stages) and its Applink track. Last updated: 18 Dec 2026 (I3.2, the credit record; A3.2, LaMP Plus; I3.1, Ask behind Plus; I3.3, Approvals and loans retired; A3.3, the daily jobs and the demo reseed; steps 17 and 18; the Plus gate; Plus's renewal date; the app against a local server; handover; I4.1, the red team on Postgres; A4.3, the history scan; evening handover; the app's server host; the first start on Postgres; sign-in on the production mock; I4.2, the README declarations; A1.4, render.yaml and the Render image; I3.5, proposal drafts P1, P2, P5; A3.5, proposal draft P6; night handover; proposal drafts P3, P4, P8; the demo's golden figures on Render; Y3.5, the proposal's screenshots; 30 Nov: proposal draft P7; both Applink apps approved; the proposal PDF; testing on a phone; 4 Dec handover; the demo shop button; 18 Dec: the proposal final, with screenshots of the real app).*
 
 **How we work (since 28 Nov)**
 
@@ -259,7 +259,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 17. [x] **Account and support routes:** `/me` export and delete, `/app/config`, `/support/reports`, `/telemetry/events`, `/usage`. · on `main` (PRs #50, #51)
 18. [x] **I3.4 Tenancy tests for every route.** · on `main` (PR #52)
 19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server. · I4.1's code on `main` (PR #57): the golden tests and the red team run on Postgres in CI; the new chat recordings need the OpenAI key. A4.3 on `main` (PR #58): no leaks in the whole history
-20. [ ] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3). · I4.2 on `main` (PR #61); drafts P1, P2, P5 (PR #65), P6 (PR #66), P3, P4, P8 (PR #68), and P7 (PR #71)
+20. [x] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3). · I4.2 on `main` (PR #61); drafts P1, P2, P5 (PR #65), P6 (PR #66), P3, P4, P8 (PR #68), and P7 (PR #71); final, with no placeholders and screenshots of the real app (PR #83)
 
 **Done by people, not code:** I0.6 Farhan's written OK; the video (11.1); submitting (Stage 5).
 
@@ -273,10 +273,10 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 | Stage 1: foundations | 12 | 12 | 16 |
 | Stage 2: core flows in mock mode | 11 | 11 | 13 |
 | Stage 3: money, Plus, AI, families | 13 | 13 | 16 |
-| Stage 4: test, fix, record | 3 | 3 | 11 |
+| Stage 4: test, fix, record | 4 | 4 | 11 |
 | Stage 5: submit | 0 | 0 | 5 |
 | Applink track | 3 | 0 | 9 |
-| **All** | **60** | **49** | **91** |
+| **All** | **61** | **50** | **91** |
 
 ## Stage 0: the repo, accounts and Applink forms
 
@@ -366,14 +366,14 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [ ] **Y4.2** Web build on Render, signed APK, integration tests · **[Y]** · the app's client against a local server in CI (PR #56); device tests, the web build and the APK still to do
 - [ ] **I4.1** Eval, red team, golden tests on Postgres · **[I]** · code on `main` (PR #57): the golden tests run on Postgres with the server suite, and the red team runs there after it and fails CI if an attack breaks through. Replay reruns on 29 Nov: extraction eval 100%; red team 20 of 20 held, but its 16 chat cases and all 20 intent-eval questions are "not run", because I3.1 changed the chat and the old recordings no longer match. Still to do: `python eval/redteam.py --record` and `python eval/intent_eval.py --record` with the OpenAI key, then commit the results
 - [x] **I4.2** README declarations · **[I]** · on `main` (PR #61): `README.md` (what LaMP is, the four Applink APIs, running it, and "Earlier work and tools" as plan 11.3 words it), `docs/PRIOR_WORK.md` (every file the import commit `e0f2d25` brought, and what's new), `THIRD_PARTY.md` (every package with its licence, the fonts and the outside services), and IBM Plex Mono's OFL file next to the font. Farhan's OK is still pending (I0.6): its screenshot goes in `docs/PRIOR_WORK.md`, and the repo should not go public with the declaration until he has answered
-- [ ] **I4.3** Proposal compiled · **[I]**
+- [x] **I4.3** Proposal compiled · **[I]** · on `main` (PRs #72, #73, #83): `scripts/build_proposal.py` prints the 8 pages; no `[TEAM: …]` left; P4's screenshots are of the real app (`scripts/proposal_screenshots.py`), in the film's week
 - [ ] **Video recorded** (11.1) · all
 - [ ] **MP5** Release candidate `v0.1.0-rc1` · signed off by **[I]**
 
 ## Stage 5: submit
 
 - [ ] **Step 1** P0 fixes; final video cut · **[I]**
-- [ ] **Step 2** Proposal final, 8 pages · **[I]**, checked by **[A]** and **[Y]**
+- [ ] **Step 2** Proposal final, 8 pages · **[I]**, checked by **[A]** and **[Y]** · the final PDF is on `main` (PR #83), `docs/proposal/LaMP-proposal.pdf`; still to be checked
 - [ ] **Step 3** Code freeze, tag `v0.1.0`, final deploy and smoke test · **[A]**, **[Y]** · first, the A4.3 history scan again
 - [ ] **Step 4** Submitted, at least 6 hours before the deadline · **[I]**
 - [ ] **MP6** AppQuest's 22-item checklist ticked · signed off by **[I]**
