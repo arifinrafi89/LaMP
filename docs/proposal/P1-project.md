@@ -4,6 +4,8 @@
 
 ![LaMP logo](logos/lamp-full.png)
 
+<p class="teamline"><b>Team IUT_GrandHackAuto</b> · Track A · IUT<br><span>Ishmam Tahmid (c) · Arifin Rafi · Farhan Ishraq Ayon · Md. Ashraful</span></p>
+
 ## LaMP in one line
 
 **Cash, stock and credit for neighbourhood pharmacies in Bangladesh, and a fair way for families to pay back what they owe, on any phone.**
