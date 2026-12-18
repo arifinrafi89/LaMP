@@ -1,0 +1,46 @@
+name: web-publish
+
+# Builds the Flutter web app and publishes the finished files to the `web-build` branch.
+# Render's static site `lamp-app` serves that branch (deploy/RENDER.md, "The web app").
+# Render's static sites have no Flutter toolchain, so the build happens here.
+
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/web-publish.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: web-publish
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Build web
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter build web --release
+      - name: Publish to the web-build branch
+        run: |
+          cd mobile/build/web
+          git init -q -b web-build
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "web: build of ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" web-build

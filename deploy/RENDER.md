@@ -47,6 +47,6 @@ Then delete `deploy/callback-stub/` in a PR. Its README already says to.
 
 ## Not covered here
 
-- **The web app (`lamp-app`)** needs Flutter at build time, which Render's static sites don't have. Build it in GitHub Actions (as `mobile.yml` does), and publish it somewhere, or have the API serve it.
+- **The web app (`lamp-app`):** `web-publish.yml` builds it in GitHub Actions and pushes the files to the `web-build` branch. In Render: **New → Static Site**, this repo, branch `web-build`, no build command, publish directory `.`. Then add two Redirect/Rewrite rules, in this order: `/api/*` → `https://lamp-api-k2xf.onrender.com/api/*` (Rewrite), and `/*` → `/index.html` (Rewrite). Set `CORS_ORIGINS` on `lamp-api` only if the browser reports a CORS error.
 - **`tick.yml` and `backup.yml`** need GitHub Actions secrets (`JOBS_TICK_SECRET`, `RENDER_DB_EXTERNAL_URL`, the backup key). The job loop inside the service runs the jobs without them; the tick is a backstop.
 - **UptimeRobot (A0.1e):** after the switch, point it at `/api/v1/ready`.
