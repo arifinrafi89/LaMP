@@ -31,6 +31,6 @@ BDT 11,040 | saved in the month, against BDT 13,500 profit
 
 **The business.** Banglalink bills the owner's mobile account, so there are no cards or wallets to set up. Families pay nothing. LaMP Plus and the credit record pay from the first shop. A fee from lenders for each loan made through LaMP is what pays for growth (P7).
 
-**Where it stands.** It is built and tested: the Flutter app, the server, and about 1,075 automated tests, run on PostgreSQL in CI. Applink approved both of our apps on 30 Nov, so the server now moves from its mock to Applink's sandbox, and then to live. The judges' demo shop stays on the mock, so anyone can try it.
+**Where it stands.** It is built and tested: the Flutter app, the server, and 1,084 automated tests, run on PostgreSQL in CI. Applink approved both of our apps on 30 Nov. The demo shop and the video run on the server's Applink mock, so anyone can try every flow without a charge; the same server moves to Applink's sandbox and then to live by its settings alone.
 
 *Sources: [3] MDPI Pharmacy, 2025; [6] retailers' associations on the commission cut, via the market brief.*

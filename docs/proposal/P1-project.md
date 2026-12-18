@@ -22,19 +22,12 @@ The owner signs in with a Banglalink number and a one-time code. The free plan c
 | **The app** | Flutter, for Android and the web, with a Python (FastAPI) server |
 | **Who it serves** | About 190,000 registered pharmacies [3], and the families who buy from them on credit. About 38 million people are on Banglalink [8], and many families still use button phones [9] |
 | **Code** | `github.com/arifinrafi89/LaMP` |
-| **Live demo** | [TEAM: the web app's address] · "Open the demo shop", code [TEAM: DEMO_CODE] |
+| **Demo** | A 2-minute video with this entry. The demo shop also runs from the repo, in test mode ("Running it" in the README) |
 
 ## The team: IUT_GrandHackAuto
 
 **Track A (Inter-University) · Islamic University of Technology (IUT)**
 
-| Member | Role |
-|---|---|
-| **Ishmam Tahmid** (team lead) | The AI and the server core: the money engines, bill reading, Ask, the credit record |
-| **Arifin Rafi** | The Applink layer: OTP sign-in, SMS, Subscription, CaaS, the callbacks and the jobs; hosting |
-| **Farhan Ishraq Ayon** | The Flutter app and its releases |
-| **Md. Ashraful** | [TEAM: his role] |
-
-[TEAM: department and year for each member, if the organisers want them.]
+**Members:** Ishmam Tahmid (team lead) · Arifin Rafi · Farhan Ishraq Ayon · Md. Ashraful
 
 *Sources, from our market brief: [3] MDPI Pharmacy 13(1):26, 2025; [8] BTRC operator figures via the Daily Star, Q3 2026; [9] Dhaka Tribune, "the future of 60M button phones".*

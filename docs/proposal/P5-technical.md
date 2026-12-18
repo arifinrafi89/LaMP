@@ -29,9 +29,9 @@
 
 ## Testing
 
-- **About 1,075 automated tests**, run in CI on PostgreSQL 16 (as in production) and on SQLite.
+- **1,084 automated tests**, run in CI on PostgreSQL 16 (as in production) and on SQLite.
 - **No test calls Applink or OpenAI:** Applink is mocked, failed charges included; the AI uses recorded answers.
-- **Evals:** bill reading is exact on 27 test photos (305 of 305 text fields, 409 of 409 numbers). The red team's attacks on the API, the approval path and photos all hold, and CI fails if one breaks through. [TEAM: the chat and intent results after `--record` with the OpenAI key.]
+- **Evals:** bill reading is exact on 27 test photos (305 of 305 text fields, 409 of 409 numbers). The red team's attacks on the API, the approval path and photos all hold, and CI fails if one breaks through.
 
 > **Declarations**
 >

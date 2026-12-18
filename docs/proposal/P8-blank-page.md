@@ -42,11 +42,9 @@ A button phone, no data, no app. The thread with 21213, word for word: no name, 
 100% | of 409 numbers and 305 text fields read right, 27 bill photos
 2 of 2 | photos with hidden instructions flagged; 0 of 25 clean ones
 20 of 20 | attacks on the API, approvals and photos held
-About 1,080 | automated server tests [TEAM: the final count]
+1,084 | automated server tests, run on PostgreSQL in CI
 USD 0.0005 | to read one bill
 ```
-
-Attacks through the chat: [TEAM: `eval/redteam.py --record`, 16 cases]. Questions sent to the right engine: [TEAM: `eval/intent_eval.py --record`, 20 questions].
 
 ## 5. Where LaMP stands apart
 
