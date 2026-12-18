@@ -9,8 +9,8 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/lamp_skeleton.dart';
 import '../../widgets/ui/lamp_ui.dart';
 
-/// A LaMP Plus screen (plan 5.2). On the free plan it shows what the screen
-/// does and one "Start LaMP Plus" button, never an error, and reads nothing.
+/// A LaMP Plus screen (plan 5.2). On the free plan it shows the screen's name,
+/// the price and one "Start LaMP Plus" button, never an error, and reads nothing.
 ///
 /// - While `/me` is on its way (and nothing is kept), a skeleton.
 /// - If `/me` can't be read at all, the screen tries anyway; the server's
@@ -19,14 +19,12 @@ class PlusGate extends StatelessWidget {
   const PlusGate({
     super.key,
     required this.title,
-    required this.what,
     required this.icon,
     required this.allowed,
     required this.child,
   });
 
   final String title;
-  final String what;
   final IconData icon;
   final bool Function(Entitlements) allowed;
   final Widget child;
@@ -44,19 +42,18 @@ class PlusGate extends StatelessWidget {
     if (info != null && !allowed(info.entitlements)) {
       return Scaffold(
         appBar: AppBar(title: Text(title)),
-        body: PlusLocked(title: title, what: what, icon: icon),
+        body: PlusLocked(title: title, icon: icon),
       );
     }
     return child;
   }
 }
 
-/// What a Plus screen does, its price, and the one way in.
+/// A locked Plus screen: its name, the price, and the one way in.
 class PlusLocked extends StatelessWidget {
-  const PlusLocked({super.key, required this.title, required this.what, required this.icon});
+  const PlusLocked({super.key, required this.title, required this.icon});
 
   final String title;
-  final String what;
   final IconData icon;
 
   @override
@@ -69,7 +66,6 @@ class PlusLocked extends StatelessWidget {
         LampEmpty(
           icon: icon,
           title: l.plusLockedTitle(title),
-          message: what,
           action: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

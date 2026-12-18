@@ -88,7 +88,6 @@ class _Batches extends StatelessWidget {
           LampEmpty(
             icon: Icons.inventory_2_outlined,
             title: l.stockNothingTitle(horizon),
-            message: l.stockNothingBody,
             action: ElevatedButton.icon(
               key: const ValueKey('stock-scan'),
               onPressed: () => context.go('/scan'),

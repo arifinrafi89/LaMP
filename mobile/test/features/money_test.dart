@@ -223,7 +223,7 @@ void main() {
     testWidgets('steps already waiting: no second send', (tester) async {
       await open(tester, '/plan');
       expect(find.byKey(const ValueKey('plan-send')), findsNothing);
-      expect(find.text('Waiting in Approvals: approve each step there.'), findsOneWidget);
+      expect(find.text('Waiting in Approvals'), findsOneWidget);
       await tapKey(tester, 'plan-open-approvals');
       expect(find.text('Waiting for you'), findsOneWidget);
     });

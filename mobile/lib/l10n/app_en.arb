@@ -49,7 +49,6 @@
   },
   "navSetup": "Set up your shop",
   "welcomeTitle": "Welcome to LaMP",
-  "welcomeSubtitle": "Your shop's cash, stock and customer dues in one place.",
   "languageLabel": "Language",
   "languageEnglish": "English",
   "languageBangla": "বাংলা",
@@ -57,13 +56,11 @@
   "welcomeContinue": "Continue with my Banglalink number",
   "welcomeOpenDemo": "Open the demo shop",
   "demoTitle": "The demo shop",
-  "demoSubtitle": "A sample pharmacy with made-up figures, to try every screen. Enter the demo code you were given.",
   "demoCodeLabel": "Demo code",
   "demoOpen": "Open it",
   "demoCodeWrong": "That demo code isn't right.",
   "demoUnavailable": "There is no demo shop here.",
   "phoneTitle": "Your Banglalink number",
-  "phoneSubtitle": "We'll send a code by SMS to check it's you.",
   "phoneLabel": "Mobile number",
   "phoneInvalid": "That doesn't look like a mobile number.",
   "sendCode": "Send code",
@@ -149,13 +146,11 @@
   },
   "setupSkip": "Skip",
   "setupShopTitle": "Name your shop",
-  "setupShopSubtitle": "You can change it later.",
   "setupShopName": "Shop name",
   "setupShopCity": "Town",
   "setupShopArea": "Area (optional)",
   "setupShopNeeded": "Enter the shop's name and town.",
   "setupSuppliersTitle": "Your main suppliers",
-  "setupSuppliersSubtitle": "The companies you buy from, and how many days each gives you to pay. You can add more later from scanned bills.",
   "setupSuppliersNone": "No suppliers yet.",
   "setupAddSupplier": "Add a supplier",
   "supplierName": "Supplier name",
@@ -183,11 +178,9 @@
   },
   "setupSave": "Save",
   "setupCashTitle": "Cash in the drawer today",
-  "setupCashSubtitle": "Count the cash in the shop now. LaMP starts its figures from here.",
   "setupCashLabel": "Cash now",
   "setupAmountInvalid": "Enter an amount in taka, like 25000.",
   "setupExpensesTitle": "Rent and salaries",
-  "setupExpensesSubtitle": "What the shop pays each month, and on which day. LaMP plans cash around them.",
   "expenseRent": "Rent",
   "expenseSalaries": "Salaries",
   "expenseAmount": "Each month",
@@ -195,7 +188,6 @@
   "setupDayInvalid": "Enter a day from 1 to 31.",
   "setupWholeInvalid": "Enter a whole number.",
   "setupStockTitle": "Your stock",
-  "setupStockSubtitle": "Scan your last 3 supplier bills and LaMP reads the stock from them. Or type it in.",
   "setupScanBills": "Scan a bill",
   "setupAddStock": "Type a stock line",
   "setupFinish": "Finish",
@@ -228,7 +220,7 @@
   "scanTakePhoto": "Take a photo",
   "scanFromGallery": "Pick a photo",
   "scanFromPdf": "Pick a PDF",
-  "scanHint": "Lay the bill flat in good light, with all four corners in the photo.",
+  "scanHint": "Lay the bill flat, all four corners in view.",
   "scanScansLeft": "{count} free scans left this month",
   "@scanScansLeft": {
     "placeholders": {
@@ -248,7 +240,7 @@
   "scanPreparing": "Getting the photo ready…",
   "scanSend": "Send",
   "scanRetake": "Take again",
-  "scanSending": "Reading the bill. This can take up to a minute.",
+  "scanSending": "Reading the bill…",
   "scanPdfReady": "PDF ready to send",
   "scanToCheck": "{count} things to check before saving",
   "@scanToCheck": {
@@ -268,8 +260,6 @@
   "scanSavePage": "Save this page",
   "scanSavedBill": "Bill saved",
   "scanSavedPage": "Page saved",
-  "scanSavedBillDetail": "Your stock and what you owe this supplier are updated. Today shows the new figures.",
-  "scanSavedPageDetail": "These days' sales are saved. Today shows the new figures.",
   "scanAnother": "Scan another",
   "scanGoToday": "Go to Today",
   "scanLine": "Line {n}",
@@ -369,7 +359,6 @@
       }
     }
   },
-  "stockNothingBody": "Scan your supplier bills so LaMP knows your stock and when it expires.",
   "stockScanBill": "Scan a bill",
   "stockCostValue": "Cost value",
   "stockLeft": "Left",
@@ -409,7 +398,6 @@
     }
   },
   "customersEmptyTitle": "No one owes you yet",
-  "customersEmptyBody": "When a family takes medicine on credit, add them here. They get a card code and free SMS reminders.",
   "customerSince": "Since {day} · {days} days",
   "@customerSince": {
     "placeholders": {
@@ -450,7 +438,6 @@
       }
     }
   },
-  "joinWriteOnBill": "Write it on their bill too.",
   "joinShare": "Share",
   "joinCopy": "Copy",
   "joinCopied": "Copied",
@@ -465,11 +452,6 @@
       }
     }
   },
-  "smsNoneBody": "No SMS yet. It starts when the family texts the join text.",
-  "smsPendingBody": "The family texted. Waiting for Banglalink to confirm.",
-  "smsOnBody": "The family gets a reminder two days before each part, and a receipt for each payment.",
-  "smsStoppedBody": "SMS is stopped. The family can text the join text again to restart it.",
-  "smsFailedBody": "SMS couldn't start. The family can text the join text again.",
   "smsRemind": "Send a reminder",
   "smsReminded": "Reminder sent",
   "smsStop": "Stop SMS",
@@ -527,7 +509,6 @@
       }
     }
   },
-  "planLastPart": "The last part takes any odd taka.",
   "planFirstOn": "First payment on",
   "planSave": "Save plan",
   "planSaved": "Plan saved",
@@ -556,7 +537,6 @@
   },
   "addOwes": "What they owe",
   "addSince": "Since",
-  "addNoNames": "No name is kept. The card has a number and a code.",
   "addSave": "Add",
   "addedTitle": "{label} added",
   "@addedTitle": {
@@ -594,13 +574,9 @@
   },
   "plusStart": "Start LaMP Plus",
   "plusPrice": "BDT 50 a month, from your mobile balance. Stop any time.",
-  "cashWhat": "See your cash for the next 30 days, and why a day runs short.",
-  "planWhat": "A plan for the short day: the cheapest steps first, and each one waits for your yes.",
-  "approvalsWhat": "LaMP suggests steps. Nothing happens until you approve it.",
   "cashSeeWhy": "See why",
   "cashSeePlan": "See the plan",
   "cashNoShort": "No short day in the next 30 days",
-  "cashNoShortBody": "Your cash stays above zero every day.",
   "cashYouHave": "You have {amount} now",
   "@cashYouHave": {
     "placeholders": {
@@ -665,9 +641,8 @@
     }
   },
   "planSend": "Send to Approvals",
-  "planSent": "Waiting in Approvals: approve each step there.",
+  "planSent": "Waiting in Approvals",
   "planOpenApprovals": "Open Approvals",
-  "planLoanNote": "A loan stays a fallback. LaMP shows what it costs and never applies for you.",
   "planOtherWays": "Other ways",
   "planFree": "No cost",
   "planCost": "Costs {amount}",
@@ -691,7 +666,6 @@
   "planNotSure": "Depends on their answer",
   "planSeeOrder": "See what to cut",
   "planNothingTitle": "Nothing to cover",
-  "planNothingBody": "No day runs short, so there is no plan to make.",
   "trimInstead": "Order {to} instead of {from}",
   "@trimInstead": {
     "placeholders": {
@@ -731,13 +705,10 @@
   "statusRejected": "Not done",
   "statusFailed": "Couldn't be done",
   "approvalsNone": "Nothing waits for you",
-  "approvalsNoneBody": "Steps from the Plan, and LaMP's suggestions, wait here for your yes.",
   "pauseTitle": "Pause LaMP's suggestions",
-  "pauseBody": "While paused, LaMP suggests nothing new, and its waiting suggestions can't be approved.",
   "pausedToast": "LaMP's suggestions are paused",
   "resumedToast": "LaMP's suggestions are on again",
   "shareToSupplier": "Send this to the supplier",
-  "shareToSupplierBody": "LaMP doesn't send it for you. Share it by SMS or WhatsApp, or read it out on a call.",
   "supplierNumber": "Their number: {phone}",
   "@supplierNumber": {
     "placeholders": {
@@ -748,7 +719,6 @@
   },
   "checkAgain": "Check again",
   "otpBadCode": "Enter the 6-digit code.",
-  "creditWhat": "A record of how your shop pays its suppliers, to show a lender.",
   "creditPreview": "{paid} of {total} bills paid on time, over {months} months",
   "@creditPreview": {
     "placeholders": {
@@ -765,7 +735,7 @@
   },
   "creditNoBills": "No supplier bills yet. Scan a few first.",
   "creditBuy": "Get my record for BDT 10",
-  "creditBuyNote": "BDT 10 from your mobile balance. Banglalink sends a code to confirm.",
+  "creditBuyNote": "BDT 10 from your mobile balance.",
   "creditCodeBody": "Banglalink sent a code to your phone. Type it to pay BDT 10.",
   "creditPay": "Pay BDT 10",
   "creditWrongCode": "That code isn't right. {n} tries left.",
@@ -783,7 +753,7 @@
   "creditPaid": "Your record is ready",
   "creditPdf": "Save or send the PDF",
   "creditShareTitle": "Share with one lender",
-  "creditShareBody": "They get a link for 7 days. You can take it back any time, and every view shows in History.",
+  "creditShareBody": "The link works for 7 days.",
   "creditLenderName": "Lender's name",
   "creditMakeLink": "Make the link",
   "creditNameNeeded": "Enter the lender's name.",
@@ -808,7 +778,6 @@
   },
   "creditRevoke": "Take the link back",
   "creditRevoked": "The link is closed",
-  "plusIntro": "LaMP Plus adds these to everything free:",
   "plusScans": "Scans with no monthly limit",
   "plusConsent": "LaMP Plus, BDT 50 a month + VAT from your mobile balance. Stop any time.",
   "plusAgree": "Agree",
@@ -829,9 +798,7 @@
   "plusCancelConfirm": "Stop LaMP Plus? Cash, Plan, Approvals and Ask lock again, and you won't be charged again.",
   "plusComingSoon": "LaMP Plus is coming soon",
   "plusComingSoonBody": "Banglalink is still approving it. Everything free keeps working.",
-  "askWhat": "Ask about your cash, stock and suppliers, in your own words. Every figure is checked against your books.",
   "askEmpty": "Ask about your money.",
-  "askEmptyBody": "LaMP looks at your own figures to answer, and checks every amount before you see it.",
   "askPlaceholder": "Ask about cash, stock or suppliers",
   "askSend": "Send",
   "askBusy": "LaMP is checking your figures…",
@@ -857,7 +824,6 @@
   "askProposed": "A step is waiting in Approvals.",
   "settingsLook": "Language and look",
   "settingsTheme": "Theme",
-  "settingsLanguageNote": "SMS from LaMP use this language too.",
   "settingsLanguageNotSent": "Saved on this phone. SMS will switch once you're online.",
   "settingsDevices": "Signed-in phones and browsers",
   "settingsThisDevice": "This phone",
@@ -879,10 +845,8 @@
     }
   },
   "settingsSignOut": "Sign out of this phone",
-  "settingsSignOutBody": "Your shop's data stays safe. Sign in again with a code.",
   "settingsYourData": "Your data",
   "settingsExport": "Download my data",
-  "settingsExportBody": "A zip of your bills, stock, customers and cash, as spreadsheets and PDF. Families' numbers are left out.",
   "settingsExportBuilding": "Getting your data ready…",
   "settingsExportReady": "Your data is ready. The link works for 10 minutes.",
   "settingsExportOpen": "Open the download",
@@ -924,7 +888,6 @@
   "helpQ5": "Who can see my shop's figures?",
   "helpA5": "Only you, on the phones signed in to your number. A lender sees your credit record only through a link you make, and you can take it back.",
   "reportTitle": "Report a problem",
-  "reportBody": "Tell us what happened. We read every report.",
   "reportKind": "What is it about?",
   "reportBug": "Something broke",
   "reportQuestion": "A question",
@@ -944,11 +907,9 @@
   "maintenanceBody": "Try again in a few minutes. Your data is safe.",
   "navPhone": "SMS phone (demo)",
   "phoneOnlyDemo": "The SMS phone is only on the demo shop",
-  "phoneOnlyDemoBody": "Real families text 21213 from their own phones.",
   "phoneEmptyThread": "No messages yet",
   "phoneSend": "Send",
   "phoneFillTitle": "Type a family's join text",
-  "phoneHowTo": "Press a key again quickly for its next letter. # switches letters and numbers; * deletes.",
   "meTitle": "Check what you owe your pharmacy",
   "meEnter": "Enter the code on your slip from the pharmacy.",
   "meCode": "Card code",
@@ -1021,7 +982,6 @@
   },
   "mePromise": "Promise this plan",
   "meSaved": "Plan saved.",
-  "mePromiseNote": "A plan is a promise, not a payment. You pay at the pharmacy.",
   "meSmsTitle": "Free SMS reminders",
   "meSmsHow": "Text this to {to} from your phone. Text LAMP STOP to stop.",
   "@meSmsHow": {

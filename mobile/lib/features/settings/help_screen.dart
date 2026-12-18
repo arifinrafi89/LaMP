@@ -58,7 +58,6 @@ class HelpScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(l.reportTitle, style: LaMPType.sub.copyWith(color: c.ink)),
-                Text(l.reportBody, style: LaMPType.caption.copyWith(color: c.inkMuted)),
                 const SizedBox(height: Gap.md),
                 ElevatedButton.icon(
                   key: const ValueKey('help-report'),
@@ -150,8 +149,6 @@ class _ReportSheetState extends State<_ReportSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l.reportBody, style: LaMPType.body.copyWith(color: c.inkMuted)),
-        const SizedBox(height: Gap.md),
         Text(l.reportKind, style: LaMPType.caption.copyWith(color: c.inkFaint)),
         const SizedBox(height: Gap.xs),
         Wrap(

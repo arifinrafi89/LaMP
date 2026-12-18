@@ -131,10 +131,8 @@ class _LookState extends State<_Look> {
             selected: {lang},
             onSelectionChanged: (s) => _language(s.first),
           ),
-          Text(
-            _notSent ? l.settingsLanguageNotSent : l.settingsLanguageNote,
-            style: LaMPType.caption.copyWith(color: _notSent ? c.pending : c.inkMuted),
-          ),
+          if (_notSent)
+            Text(l.settingsLanguageNotSent, style: LaMPType.caption.copyWith(color: c.pending)),
           const SizedBox(height: Gap.md),
           Text(l.settingsTheme, style: LaMPType.caption.copyWith(color: c.inkFaint)),
           const SizedBox(height: Gap.xs),
@@ -266,7 +264,6 @@ class _Export extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l.settingsExport, style: LaMPType.sub.copyWith(color: c.ink)),
-          Text(l.settingsExportBody, style: LaMPType.caption.copyWith(color: c.inkMuted)),
           const SizedBox(height: Gap.md),
           ...state,
           if (e.stage == ExportStage.idle || e.stage == ExportStage.failed)
@@ -457,24 +454,12 @@ class _SignOut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    final c = context.lamp;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        OutlinedButton.icon(
-          key: const ValueKey('settings-signout'),
-          onPressed: () => context.read<SessionController>().signOut(),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          icon: const Icon(Icons.logout),
-          label: Text(l.settingsSignOut),
-        ),
-        const SizedBox(height: Gap.xs),
-        Text(
-          l.settingsSignOutBody,
-          textAlign: TextAlign.center,
-          style: LaMPType.caption.copyWith(color: c.inkMuted),
-        ),
-      ],
+    return OutlinedButton.icon(
+      key: const ValueKey('settings-signout'),
+      onPressed: () => context.read<SessionController>().signOut(),
+      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      icon: const Icon(Icons.logout),
+      label: Text(l.settingsSignOut),
     );
   }
 }

@@ -43,8 +43,6 @@ class JoinBox extends StatelessWidget {
             key: const ValueKey('join-text'),
             style: LaMPType.displayFigure.copyWith(color: c.ink),
           ),
-          const SizedBox(height: Gap.xs),
-          Text(l.joinWriteOnBill, style: LaMPType.caption.copyWith(color: c.inkMuted)),
           const SizedBox(height: Gap.md),
           Wrap(
             spacing: Gap.sm,
@@ -211,14 +209,11 @@ class _AddSheetState extends State<_AddSheet> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    final c = context.lamp;
     final today = dhakaToday();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l.addNoNames, style: LaMPType.body.copyWith(color: c.inkMuted)),
-        const SizedBox(height: Gap.md),
         TextField(
           key: const ValueKey('add-amount'),
           controller: _amount,
@@ -451,7 +446,6 @@ class _PlanSheetState extends State<_PlanSheet> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    final c = context.lamp;
     final bn = isBangla(context);
     final ch = _choices;
     if (_readProblem != null) return LampFailed(problem: _readProblem!, onRetry: _read);
@@ -476,8 +470,7 @@ class _PlanSheetState extends State<_PlanSheet> {
           ),
           const SizedBox(height: Gap.sm),
         ],
-        Text(l.planLastPart, style: LaMPType.caption.copyWith(color: c.inkMuted)),
-        const SizedBox(height: Gap.md),
+        const SizedBox(height: Gap.sm),
         _DayButton(
           dayKey: 'plan-first-on',
           label: l.planFirstOn,

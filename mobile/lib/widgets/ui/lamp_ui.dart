@@ -472,18 +472,20 @@ class LampKeyValue extends StatelessWidget {
 /* Empty state                                                                */
 /* -------------------------------------------------------------------------- */
 
-/// An empty screen is an instruction, not a shrug.
+/// An empty screen: an icon, a short title, and at most one line and one
+/// action. [message] is for what the owner needs to act on (an error, a
+/// code to check), never for explaining what the screen does.
 class LampEmpty extends StatelessWidget {
   final IconData icon;
   final String title;
-  final String message;
+  final String? message;
   final Widget? action;
 
   const LampEmpty({
     super.key,
     required this.icon,
     required this.title,
-    required this.message,
+    this.message,
     this.action,
   });
 
@@ -511,12 +513,14 @@ class LampEmpty extends StatelessWidget {
               textAlign: TextAlign.center,
               style: LaMPType.head.copyWith(color: c.ink),
             ),
-            const SizedBox(height: Gap.sm),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: LaMPType.body.copyWith(color: c.inkFaint),
-            ),
+            if (message != null) ...[
+              const SizedBox(height: Gap.sm),
+              Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: LaMPType.body.copyWith(color: c.inkFaint),
+              ),
+            ],
             if (action != null) ...[const SizedBox(height: Gap.xl), action!],
           ],
         ),
