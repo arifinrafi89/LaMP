@@ -124,6 +124,12 @@ written to the ledger, `reject` for a refusal.
   come from `LumaMotion`, which also honours "reduce motion".
 - `LumaPress` for anything card-sized. Keep `InkWell` for list rows, where a
   ripple has a short distance to travel and still reads.
+- Screens carry labels, figures and actions, never a line explaining what
+  a screen or a button does. Text beyond a label is only for what the owner
+  must act on or agree to: an error, a status, a price before a charge, the
+  consent a family hears, and what a delete or a stop will do. Empty states
+  are an icon, a title and at most one action (`LampEmpty`'s `message` is for
+  errors).
 
 ## Verifying it
 

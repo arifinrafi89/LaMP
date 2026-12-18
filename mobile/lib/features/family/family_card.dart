@@ -467,8 +467,6 @@ class _PickerState extends State<_Picker> {
             icon: const Icon(Icons.event_available),
             label: _busy ? const LampBusy() : Text(l.mePromise),
           ),
-          const SizedBox(height: Gap.xs),
-          Text(l.mePromiseNote, style: LaMPType.caption.copyWith(color: c.inkMuted)),
         ],
       ),
     );

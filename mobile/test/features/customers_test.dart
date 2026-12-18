@@ -171,10 +171,7 @@ void main() {
       expect(find.text('Pays on time'), findsOneWidget);
       expect(find.text('4 weekly parts'), findsOneWidget);
       expect(find.text('Part 2 · Thu 3 Dec'), findsOneWidget);
-      expect(
-        find.text('The family gets a reminder two days before each part, and a receipt for each payment.'),
-        findsOneWidget,
-      );
+      expect(find.text('SMS on'), findsOneWidget);
       expect(find.byKey(const ValueKey('join-share')), findsNothing, reason: 'already on');
       expect(find.byKey(const ValueKey('sms-remind')), findsOneWidget);
     });
@@ -224,9 +221,9 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 3));
     });
 
-    testWidgets('joining: says it waits for Banglalink, no join text', (tester) async {
+    testWidgets('joining: the Joining chip, no join text', (tester) async {
       await open(tester, '/customers/GL-3HFD-9WQT');
-      expect(find.text('The family texted. Waiting for Banglalink to confirm.'), findsOneWidget);
+      expect(find.text('Joining'), findsOneWidget);
       expect(find.byKey(const ValueKey('join-share')), findsNothing);
     });
 
@@ -250,7 +247,7 @@ void main() {
     testWidgets('the amount and since when; then the card code and join text', (tester) async {
       await open(tester, '/customers');
       await tapKey(tester, 'customers-add');
-      expect(find.text('No name is kept. The card has a number and a code.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('add-amount')), findsOneWidget);
       await type(tester, 'add-amount', '1200');
       await tapKey(tester, 'add-save');
       final post = writes().single;

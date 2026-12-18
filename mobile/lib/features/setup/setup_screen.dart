@@ -125,14 +125,12 @@ class _SetupView extends StatelessWidget {
 class _StepFrame extends StatelessWidget {
   const _StepFrame({
     required this.title,
-    required this.subtitle,
     required this.children,
     required this.action,
     this.error,
   });
 
   final String title;
-  final String subtitle;
   final List<Widget> children;
   final Widget action;
 
@@ -149,8 +147,6 @@ class _StepFrame extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, Gap.xl),
       children: [
         Text(title, style: LaMPType.title.copyWith(color: c.ink)),
-        const SizedBox(height: Gap.xs),
-        Text(subtitle, style: LaMPType.body.copyWith(color: c.inkMuted)),
         const SizedBox(height: Gap.xl),
         ...children,
         LampErrorText(message),
@@ -256,7 +252,6 @@ class _ShopStepState extends State<_ShopStep> {
     final l = L10n.of(context);
     return _StepFrame(
       title: l.setupShopTitle,
-      subtitle: l.setupShopSubtitle,
       error: _error,
       action: _MainButton(label: l.continueLabel, onPressed: _save),
       children: [
@@ -305,7 +300,6 @@ class _SuppliersStep extends StatelessWidget {
     final setup = context.watch<SetupController>();
     return _StepFrame(
       title: l.setupSuppliersTitle,
-      subtitle: l.setupSuppliersSubtitle,
       action: _MainButton(label: l.continueLabel, onPressed: setup.skip),
       children: [
         if (setup.suppliersProblem != null) ...[
@@ -491,7 +485,6 @@ class _CashStepState extends State<_CashStep> {
     final l = L10n.of(context);
     return _StepFrame(
       title: l.setupCashTitle,
-      subtitle: l.setupCashSubtitle,
       error: _error,
       action: _MainButton(label: l.continueLabel, onPressed: _save),
       children: [
@@ -589,7 +582,6 @@ class _ExpensesStepState extends State<_ExpensesStep> {
     final l = L10n.of(context);
     return _StepFrame(
       title: l.setupExpensesTitle,
-      subtitle: l.setupExpensesSubtitle,
       error: _error,
       action: _MainButton(label: l.continueLabel, onPressed: _save),
       children: [
@@ -625,7 +617,6 @@ class _StockStep extends StatelessWidget {
     final setup = context.watch<SetupController>();
     return _StepFrame(
       title: l.setupStockTitle,
-      subtitle: l.setupStockSubtitle,
       action: _MainButton(
         label: l.setupFinish,
         keyName: 'setup-finish',

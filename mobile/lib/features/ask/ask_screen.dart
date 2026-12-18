@@ -25,7 +25,6 @@ class AskScreen extends StatelessWidget {
     final l = L10n.of(context);
     return PlusGate(
       title: l.tabAsk,
-      what: l.askWhat,
       icon: Icons.chat_bubble_outline,
       allowed: (e) => e.ask,
       child: ChangeNotifierProvider(
@@ -97,7 +96,7 @@ class _AskViewState extends State<_AskView> {
                 ? ListView(
                     padding: const EdgeInsets.all(Gap.lg),
                     children: [
-                      LampEmpty(icon: Icons.chat_bubble_outline, title: l.askEmpty, message: l.askEmptyBody),
+                      LampEmpty(icon: Icons.chat_bubble_outline, title: l.askEmpty),
                       const SizedBox(height: Gap.md),
                       for (final (i, s) in suggestions.indexed)
                         Padding(

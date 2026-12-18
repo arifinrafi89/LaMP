@@ -32,7 +32,6 @@ class ApprovalsScreen extends StatelessWidget {
     final l = L10n.of(context);
     return PlusGate(
       title: l.navApprovals,
-      what: l.approvalsWhat,
       icon: Icons.task_alt,
       allowed: (e) => e.approvals,
       child: ChangeNotifierProvider(
@@ -60,7 +59,7 @@ class _ApprovalsView extends StatelessWidget {
 
     final Widget body;
     if (data == null && problem?.code == 'plus_required') {
-      body = PlusLocked(title: l.navApprovals, what: l.approvalsWhat, icon: Icons.task_alt);
+      body = PlusLocked(title: l.navApprovals, icon: Icons.task_alt);
     } else if (data == null && problem != null) {
       body = LampFailed(problem: problem, onRetry: list.load);
     } else if (data == null) {
@@ -126,7 +125,7 @@ class _List extends StatelessWidget {
               child: LampSyncPip(savedAt: controller.savedAt!, problem: controller.problem),
             ),
           if (waiting.isEmpty)
-            LampEmpty(icon: Icons.task_alt, title: l.approvalsNone, message: l.approvalsNoneBody)
+            LampEmpty(icon: Icons.task_alt, title: l.approvalsNone)
           else ...[
             LampSectionHeader(title: l.approvalsWaiting),
             for (final a in waiting) ...[_Waiting(key: ValueKey(a.id), action: a), const SizedBox(height: Gap.sm)],
@@ -286,7 +285,6 @@ class _PauseCard extends StatelessWidget {
           key: const ValueKey('pause-switch'),
           value: paused,
           title: Text(l.pauseTitle, style: LaMPType.sub.copyWith(color: c.ink)),
-          subtitle: Text(l.pauseBody, style: LaMPType.caption.copyWith(color: c.inkMuted)),
           onChanged: (v) async {
             try {
               await context.read<MoneyActions>().setPause(v);
@@ -316,8 +314,6 @@ Future<void> showSupplierMessage(BuildContext context, String message, String? p
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l.shareToSupplierBody, style: LaMPType.caption.copyWith(color: c.inkMuted)),
-        const SizedBox(height: Gap.md),
         LampCard(
           background: c.surfaceAlt,
           child: SelectableText(message, style: LaMPType.body.copyWith(color: c.ink)),

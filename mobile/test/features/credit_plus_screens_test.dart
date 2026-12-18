@@ -153,7 +153,7 @@ void main() {
     testWidgets('free plan too: the preview and the one action, BDT 10', (tester) async {
       await open(tester, '/credit-record');
       expect(find.text('38 of 41 bills paid on time, over 12 months'), findsOneWidget);
-      expect(find.text('BDT 10 from your mobile balance. Banglalink sends a code to confirm.'), findsOneWidget);
+      expect(find.text('BDT 10 from your mobile balance.'), findsOneWidget);
       expect(find.byKey(const ValueKey('credit-buy')), findsOneWidget);
       expect(find.textContaining('part of LaMP Plus'), findsNothing);
     });

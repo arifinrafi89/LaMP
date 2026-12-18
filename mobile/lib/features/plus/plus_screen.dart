@@ -175,8 +175,6 @@ class _PlusViewState extends State<_PlusView> {
             Text(l.plusStopped, style: LaMPType.sub.copyWith(color: c.ink)),
             const SizedBox(height: Gap.md),
           ],
-          Text(l.plusIntro, style: LaMPType.body.copyWith(color: c.inkMuted)),
-          const SizedBox(height: Gap.sm),
           for (final (icon, what) in [
             (Icons.payments_outlined, l.navCash),
             (Icons.event_note_outlined, l.navPlan),

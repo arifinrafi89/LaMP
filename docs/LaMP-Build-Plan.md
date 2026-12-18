@@ -736,7 +736,7 @@ A new purchase is allowed only when the last one is FAILED or EXPIRED, which mea
 - **Free:** Welcome, Setup, Today, Scan (10 a month), Stock, Customers, History, Settings, Help, and the family card.
 - **Free, BDT 10 each:** Credit record.
 - **Plus (BDT 50 a month):** Cash, Plan, Approvals, Ask, and scans with no monthly limit.
-- **Locked screens:** on the free plan, Ask stays in the bottom bar, and Cash, Plan and Approvals stay under More. Each shows what it does and one "Start LaMP Plus" button, never an error. The server still returns 403 `plus_required`.
+- **Locked screens:** on the free plan, Ask stays in the bottom bar, and Cash, Plan and Approvals stay under More. Each shows its name, the price and one "Start LaMP Plus" button, never an error. The server still returns 403 `plus_required`.
 
 **One main action per screen:** Today, the one thing to do next · Scan, take a photo · Stock, open a batch that can go back · Customers, add a customer · Cash, see why the short day happens · Plan and Approvals, approve a step · Ask, ask a question · Credit record, get my record · Family card, pick how to pay.
 

@@ -29,7 +29,6 @@ class CashScreen extends StatelessWidget {
     final l = L10n.of(context);
     return PlusGate(
       title: l.navCash,
-      what: l.cashWhat,
       icon: Icons.payments_outlined,
       allowed: (e) => e.cash,
       child: ChangeNotifierProvider(
@@ -57,7 +56,7 @@ class _CashView extends StatelessWidget {
 
     final Widget body;
     if (data == null && problem?.code == 'plus_required') {
-      body = PlusLocked(title: l.navCash, what: l.cashWhat, icon: Icons.payments_outlined);
+      body = PlusLocked(title: l.navCash, icon: Icons.payments_outlined);
     } else if (data == null && problem != null) {
       body = LampFailed(problem: problem, onRetry: cash.load);
     } else if (data == null) {
@@ -113,13 +112,7 @@ class _Days extends StatelessWidget {
                   Icon(Icons.check_circle_outline, color: c.verified),
                   const SizedBox(width: Gap.md),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l.cashNoShort, style: LaMPType.sub.copyWith(color: c.ink)),
-                        Text(l.cashNoShortBody, style: LaMPType.caption.copyWith(color: c.inkMuted)),
-                      ],
-                    ),
+                    child: Text(l.cashNoShort, style: LaMPType.sub.copyWith(color: c.ink)),
                   ),
                 ],
               ),

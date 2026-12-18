@@ -33,7 +33,7 @@ class SmsPhoneScreen extends StatelessWidget {
     } else if (me.me?.demoTools != true) {
       body = ListView(
         padding: const EdgeInsets.all(Gap.lg),
-        children: [LampEmpty(icon: Icons.smartphone, title: l.phoneOnlyDemo, message: l.phoneOnlyDemoBody)],
+        children: [LampEmpty(icon: Icons.smartphone, title: l.phoneOnlyDemo)],
       );
     } else {
       body = ChangeNotifierProvider(
@@ -115,8 +115,6 @@ class _PhoneState extends State<_Phone> {
             ),
           ),
           if (phone.problem != null) LampErrorText(problemMessage(l, phone.problem!)),
-          const SizedBox(height: Gap.md),
-          Text(l.phoneHowTo, style: LaMPType.caption.copyWith(color: c.inkMuted)),
           if (people.isNotEmpty) ...[
             const SizedBox(height: Gap.lg),
             LampSectionHeader(title: l.phoneFillTitle),
