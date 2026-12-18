@@ -194,6 +194,7 @@ class _BuyState extends State<_Buy> {
             label: l.codeTitle,
             onSubmitted: (_) => _pay(p),
           ),
+          const LampTestCodeHint(),
           LampErrorText(
             _codeError ??
                 (p.attemptsLeft != null

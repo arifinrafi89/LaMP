@@ -398,6 +398,9 @@ class AppConfigOut(Model):
     play_url: str
     maintenance: bool
     flags: dict[str, bool]
+    # The Applink mock's code, only while Applink runs the mock (test mode): the app shows it in grey
+    # under every code field, so a judge or tester knows which code to type. None with real Applink.
+    test_code: str | None = None
 
 
 class SupportReportIn(Model):
