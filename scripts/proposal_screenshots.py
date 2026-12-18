@@ -1,4 +1,4 @@
-"""The proposal's six screenshots (P4), taken from the real app.
+"""The proposal's screenshots (P1, P2, P4, P6, P8), taken from the real app.
 
 The web build runs on a phone-sized screen (360 x 800 at 3x, so 1080 x 2400) against a local server in
 test mode: the Applink mock (code 123456, nothing sent or charged), recorded AI answers and the demo shop
@@ -8,7 +8,7 @@ the family's texts on the drawn phone.
 
 Needs what video/README.md's step 2 needs (the web build, .phone-test/venv, playwright), then:
 
-    python scripts/proposal_screenshots.py      # -> docs/proposal/screenshots/p4-*.png
+    python scripts/proposal_screenshots.py      # -> docs/proposal/screenshots/*.png
 """
 
 import argparse
@@ -143,6 +143,8 @@ async def owner(browser, server: rec.Server) -> None:
     # LaMP Plus, with the mock's code.
     await t.more_root()
     await t.open_item("LaMP Plus")
+    await t.find("Agree", exact=True)
+    await t.snap("plus.png")
     await t.tap_on("Agree", 1500, exact=True)
     x, _, top, _ = await t.find("Start LaMP Plus")
     await t.tap(x, top - 55, 400)
@@ -154,11 +156,35 @@ async def owner(browser, server: rec.Server) -> None:
     await t.tab("Today", 2500)
     await t.snap("p4-1-today.png")
 
-    # 3. Plan, before anything is sent to Approvals.
+    # Cash and Stock.
+    await t.more_root()
+    await t.open_item("Cash", 2500, exact=True)
+    await t.snap("cash.png")
+    await t.more_root()
+    await t.open_item("Stock", 2500, exact=True)
+    await t.snap("stock.png")
+
+    # 3. Plan, then its steps waiting in Approvals (none approved).
     await t.more_root()
     await t.open_item("Plan", 2000, exact=True)
     await t.find("Send to Approvals")
     await t.snap("p4-3-plan.png")
+    await t.tap_on("Send to Approvals", 1800)
+    await t.find("Approve", exact=True)
+    await t.snap("approvals.png")
+
+    # The credit record: before, and once the BDT 10 is paid (the mock's code; nothing is charged).
+    await t.more_root()
+    await t.open_item("Credit record")
+    await t.find("Get my record")
+    await t.snap("credit-record.png")
+    await t.tap_on("Get my record", 1500)
+    x, y, *_ = await t.find("Pay BDT 10")
+    await t.tap(x, y - 58, 400)
+    await t.type("123456", 60, 300)
+    await t.tap_on("Pay BDT 10", 200)
+    await t.find("Make the link")
+    await t.snap("credit-record-paid.png")
 
     # The family joins from the drawn phone; the owner sets 4 weekly parts; the family asks its balance.
     await t.more_root()
@@ -201,6 +227,26 @@ async def owner(browser, server: rec.Server) -> None:
     await page.context.close()
 
 
+async def sign_in(browser) -> None:
+    """Sign-in with a Banglalink number and Applink's code (the mock's; nothing is sent)."""
+    page = await phone(browser)
+    await start(page)
+    t = Shots(page)
+    await t.snap("welcome.png")
+    await t.tap_on("I agree", 700)
+    await t.tap_on("Continue with my Banglalink number", 1300)
+    x, _, top, _ = await t.find("Send code")
+    await t.tap(x, top - 60, 500)
+    await t.type(rec.OTP_NUMBER, 60, 400)
+    await t.snap("signin-number.png")
+    await t.tap_on("Send code", 1500)
+    x, _, top, _ = await t.find("Continue")
+    await t.tap(x, top - 60, 400)
+    await t.type("12345", 60, 300)
+    await t.snap("signin-code.png")
+    await page.context.close()
+
+
 async def family(browser) -> None:
     """5. The family's web card, opened with no sign-in, as a family opens it."""
     page = await phone(browser)
@@ -211,11 +257,27 @@ async def family(browser) -> None:
     await page.context.close()
 
 
+def bill_images() -> None:
+    """The test bill the Scan screen reads (eval/images/e01_invoice.jpg): as a photo for P3 and on a
+    phone-sized card for P2's row of screens. Pillow is imported here, as only this needs it."""
+    from PIL import Image
+
+    bill = Image.open(ROOT / "eval" / "images" / "e01_invoice.jpg").convert("RGB")
+    small = bill.copy()
+    small.thumbnail((900, 1200))
+    small.save(OUT / "bill-photo.jpg", quality=88)
+    card = Image.new("RGB", (1080, 2400), (244, 246, 245))
+    bill.thumbnail((1000, 1400))
+    card.paste(bill, ((1080 - bill.width) // 2, (2400 - bill.height) // 2 - 120))
+    card.save(OUT / "bill-phone.png")
+
+
 async def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--web", type=Path, default=ROOT / "mobile" / "build" / "web")
     ap.add_argument("--backend-python", type=Path, default=ROOT / ".phone-test" / "venv" / "bin" / "python")
     a = ap.parse_args()
+    bill_images()
     if rec.API not in (a.web / "main.dart.js").read_text(errors="ignore"):
         raise SystemExit(f"Build the web app for {rec.API} first: see video/README.md, step 2")
     serve_web(a.web)
@@ -226,6 +288,7 @@ async def main() -> None:
             browser = await p.chromium.launch()
             await owner(browser, server)
             await family(browser)
+            await sign_in(browser)
             await browser.close()
     finally:
         server.stop()
