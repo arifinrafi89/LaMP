@@ -27,7 +27,6 @@ import shutil
 import signal
 import sqlite3
 import subprocess
-import sys
 import threading
 import time
 import urllib.request
@@ -53,7 +52,8 @@ from app.db.reseed import wipe_shop
 from app.db.seed import SEED_DIR, _read, fill, weeks_towards
 from app.db.session import SessionLocal
 from app.engines.common import dhaka_today
-w = weeks_towards(dhaka_today())
+import os
+w = int(os.environ.get("RESHIFT_WEEKS") or weeks_towards(dhaka_today()))
 with SessionLocal() as db:
     seed = _read(SEED_DIR / "green_life.json", w)
     p = seed["pharmacy"]; ph = db.get(m.Pharmacy, p["id"])
@@ -72,10 +72,10 @@ print(w)
 class Server:
     """The recording server: fresh SQLite database, demo shop shifted to this week."""
 
-    def __init__(self, python: Path):
+    def __init__(self, python: Path, weeks: int | None = None):
         self.python, self.proc = python, None
         self.db = WORK / "lamp.db"
-        self.env = os.environ | {
+        self.env = os.environ | ({"RESHIFT_WEEKS": str(weeks)} if weeks else {}) | {
             "DATABASE_URL": f"sqlite:///{self.db}", "DEV_MODE": "true", "APPLINK_MODE": "mock",
             "LLM_MODE": "replay", "DEMO_ENABLED": "true", "DEMO_CODE": DEMO_CODE,
             "DEMO_RESET_WITH_CAPTURES": "true", "CORS_ORIGINS": f"http://127.0.0.1:{WEB_PORT}",
@@ -211,8 +211,10 @@ class Take:
         await self._touch("touchEnd", x, y)
         await self.page.wait_for_timeout(wait)
 
-    async def drag(self, dy: float, x: float = 200, y0: float = 600, ms: int = 450, wait: int = 900) -> None:
-        """A finger drag: dy < 0 scrolls the page down (the finger moves up)."""
+    async def drag(self, dy: float, x: float = 200, y0: float = 600, ms: int = 450, wait: int = 900,
+                   fling: bool = True) -> None:
+        """A finger drag: dy < 0 scrolls the page down (the finger moves up). With fling=False the finger
+        rests before it lifts, so the page stops where the finger left it instead of coasting on."""
         self.drags.append({"t": time.time(), "x": x, "y0": y0, "dy": dy, "ms": ms})
         steps = max(8, ms // 16)
         await self._touch("touchStart", x, y0)
@@ -220,6 +222,8 @@ class Take:
             f = i / steps
             await self._touch("touchMove", x, y0 + dy * (1 - (1 - f) ** 2))
             await self.page.wait_for_timeout(ms / steps)
+        if not fling:
+            await self.page.wait_for_timeout(150)  # Flutter reads a resting finger as no velocity
         await self._touch("touchEnd", x, y0 + dy)
         await self.page.wait_for_timeout(wait)
 
@@ -233,17 +237,22 @@ class Take:
     # ---- finding things through Flutter's semantics tree
 
     async def find(self, label: str, timeout: int = 8000, exact: bool = False):
-        """The centre of the first on-screen semantics node whose label or text contains `label`
-        (or is exactly `label`)."""
+        """The centre of the on-screen semantics node whose label or text contains `label` (or is exactly
+        `label`). Of several, the one with the shortest label: the button "Start LaMP Plus", not a line
+        that mentions it."""
         js = """([label, exact]) => {
             const vis = (r) => r.width > 0 && r.height > 0 && r.y + r.height / 2 > 0 && r.y + r.height / 2 < innerHeight;
+            let best = null, bestLen = Infinity;
             for (const e of document.querySelectorAll('flt-semantics')) {
-                const lab = ((e.getAttribute('aria-label') || '') + ' ' + (e.childElementCount ? '' : e.textContent || '')).trim();
+                // A node's own text (a heading's sits in a child <h2>), not its child nodes' text.
+                const lab = ((e.getAttribute('aria-label') || '') + ' ' + (e.querySelector('flt-semantics') ? '' : e.textContent || '')).trim();
                 const r = e.getBoundingClientRect();
                 const hit = exact ? lab.toLowerCase() === label.toLowerCase() : lab.toLowerCase().includes(label.toLowerCase());
-                if (hit && vis(r)) return [r.x + r.width / 2, r.y + r.height / 2, r.y, r.height];
+                if (hit && vis(r) && lab.length < bestLen) {
+                    best = [r.x + r.width / 2, r.y + r.height / 2, r.y, r.height]; bestLen = lab.length;
+                }
             }
-            return null; }"""
+            return best; }"""
         end = time.time() + timeout / 1000
         while time.time() < end:
             await self.page.evaluate("() => { const p = document.querySelector('flt-semantics-placeholder'); if (p) p.click(); }")
@@ -252,6 +261,23 @@ class Take:
                 return hit
             await self.page.wait_for_timeout(250)
         raise SystemExit(f"{self.name}: can't find {label!r} on screen")
+
+    async def count(self, needle: str) -> int:
+        """How many times `needle` is on screen, in every node's own text: the drawn phone's thread is one
+        node, so each new SMS with an amount adds a "৳" to it."""
+        return await self.page.evaluate("""(n) => [...document.querySelectorAll('flt-semantics')]
+            .filter(e => !e.querySelector('flt-semantics'))
+            .map(e => ((e.getAttribute('aria-label') || '') + ' ' + (e.textContent || '')).split(n).length - 1)
+            .reduce((a, b) => a + b, 0)""", needle)
+
+    async def wait_more(self, needle: str, before: int, timeout: int = 15000) -> None:
+        """Wait until `needle` is on screen more often than `before` times: a new SMS has arrived."""
+        end = time.time() + timeout / 1000
+        while time.time() < end:
+            if await self.count(needle) > before:
+                return
+            await self.page.wait_for_timeout(120)
+        raise SystemExit(f"{self.name}: no new {needle!r} on screen")
 
     async def tap_on(self, label: str, wait: int = 900, dy: float = 0, exact: bool = False) -> None:
         x, y, *_ = await self.find(label, exact=exact)
@@ -311,11 +337,15 @@ async def session_otp(browser, server: Server) -> None:
     await t.tap_on("Continue with my Banglalink number", 1300)
     x, _, top, _ = await t.find("Send code")
     await t.tap(x, top - 60, 500)
-    await t.type(OTP_NUMBER, 120, 600)
-    await t.tap_on("Send code", 1800)
+    t.mark("number")
+    await t.type(OTP_NUMBER, 90, 400)
+    await t.tap_on("Send code", 1500)
     x, _, top, _ = await t.find("Continue")
-    await t.tap(x, top - 60, 500)
-    await t.type("123456", 170, 300)  # the sixth digit sends it
+    await t.tap(x, top - 60, 400)
+    t.mark("code")
+    await t.type("123456", 150, 0)  # the sixth digit sends it
+    await t.find("Name your shop")  # a new number: the shop's set-up opens
+    t.mark("opened")
     await t.hold(2500)
     t.mark("end")
     await t.stop()
@@ -323,83 +353,117 @@ async def session_otp(browser, server: Server) -> None:
 
 
 async def session_main(browser, server: Server) -> None:
+    """Today, Plus, Plan + Approvals, the credit record, Families, the close. Each section's own
+    marks are the moments the voice names; make_appquest.py pins them to those words."""
     page = await new_page(browser)
     t = Take(page, "main")
     await open_demo(t)
     await t.start()
 
     t.mark("today")
+    await t.hold(2500)
+    await t.drag(-380, wait=1200)
+    await t.drag(380, wait=1000)
+    t.mark("today_settled")
     await t.hold(3000)
-    await t.drag(-380, wait=1500)
-    await t.drag(380, wait=1500)
 
+    t.mark("plus_nav")
+    await to_more_root(t)
+    await t.tap_on("LaMP Plus", 1500)
+    await t.find("Agree", exact=True)
     t.mark("plus")
-    await to_more_root(t)
-    await t.tap_on("LaMP Plus", 2200)
-    await t.hold(800)
-    await t.tap_on("Agree", 1800)
+    await t.hold(2000)
+    t.mark("agree")
+    await t.tap_on("Agree", 1500, exact=True)
     x, _, top, _ = await t.find("Start LaMP Plus")
-    await t.tap(x, top - 55, 500)
-    await t.type("123456", 150, 400)
-    await t.tap_on("Start LaMP Plus", 2500)
+    await t.tap(x, top - 55, 400)
+    await t.type("123456", 90, 300)
+    await t.tap_on("Start LaMP Plus", 300)
     await t.find("Stop LaMP Plus")
-    await t.hold(1200)
+    t.mark("plus_on")
+    await t.hold(2000)
 
-    t.mark("plan")
+    t.mark("plan_nav")
     await to_more_root(t)
-    await t.tap_on("Plan", 2800, exact=True)
+    await t.tap_on("Plan", 2000, exact=True)
+    await t.find("Send to Approvals")
+    t.mark("plan")
+    await t.hold(3000)
+    t.mark("steps")
+    await t.drag(-300, wait=1500)
     await t.hold(1500)
-    await t.drag(-300, wait=2200)
-    await t.tap_on("Send to Approvals", 2500)
-    await t.hold(1200)
+    t.mark("send")
+    await t.tap_on("Send to Approvals", 1800)
+    await t.find("Approve", exact=True)
+    await t.hold(1000)
     # The lower card (order fewer) first: approving Supplier A's days opens the message sheet.
     ys = await page.evaluate("""() => [...document.querySelectorAll('flt-semantics')]
         .filter(e => (e.getAttribute('aria-label') || e.textContent || '').trim() === 'Approve')
         .map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })""")
     x, y = max(ys, key=lambda p: p[1])
-    await t.tap(x, y, 2200)
+    t.mark("approve1")
+    await t.tap(x, y, 1500)
     x, y, *_ = await t.find("Approve", exact=True)
-    await t.tap(x, y, 2200)
+    t.mark("approve2")
+    await t.tap(x, y, 600)
     await t.find("Share", exact=True)  # the drafted request to Supplier A
-    await t.hold(2500)
-    await t.tap_on("Back", 1500, exact=True)
-    t.mark("plan_today")
-    await t.tab("Today", 2500)
-    await t.hold(2000)
-
-    t.mark("caas")
-    await to_more_root(t)
-    await t.tap_on("Credit record", 2500)
     await t.hold(1200)
-    await t.tap_on("Get my record", 2200)
-    x, y, *_ = await t.find("Pay BDT 10")
-    await t.tap(x, y - 58, 500)  # the code field sits just above the button
-    await t.type("123456", 150, 400)
-    await t.tap_on("Pay BDT 10", 3000)
-    await t.find("Make the link")
-    await t.hold(1800)
+    await t.tap_on("Back", 800, exact=True)
+    t.mark("plan_today")
+    await t.tab("Today", 2000)
+    await t.hold(2500)
 
-    t.mark("families")
+    t.mark("caas_nav")
     await to_more_root(t)
-    await t.tap_on("SMS phone", 2200)
-    await t.hold(800)
-    await t.tap_on("LAMP GL7KQM4XPA", 1500)
-    await t.tap_on("Send", 3500, exact=True)
-    await t.hold(1500)
-    await t.tab("Customers", 2200)
-    await t.tap_on("Customer 003", 2200)
-    await t.tap_on("Set a plan", 1800)
-    await t.tap_on("4 weekly parts", 1200)
-    await t.tap_on("Save plan", 2500)
-    await t.drag(-420, wait=1800)
-    await t.hold(800)
-    await t.tab("More", 1500)  # back to the drawn phone, where the plan SMS arrives
-    await t.find("WXYZ")  # the drawn phone's keypad
-    await t.hold(7000)  # the plan SMS comes from the job loop (every 5 s)
+    await t.tap_on("Credit record", 1500)
+    await t.find("Get my record")
+    t.mark("caas")
+    await t.hold(2500)
+    t.mark("buy")
+    await t.tap_on("Get my record", 1500)
+    x, y, *_ = await t.find("Pay BDT 10")
+    await t.tap(x, y - 58, 400)  # the code field sits just above the button
+    await t.type("123456", 90, 300)
+    t.mark("pay")
+    await t.tap_on("Pay BDT 10", 200)
+    await t.find("Make the link")
+    t.mark("paid")
+    await t.hold(2500)
 
+    t.mark("families_nav")
+    await to_more_root(t)
+    await t.tap_on("SMS phone", 1500)
+    await t.find("WXYZ")  # the drawn phone's keypad
+    t.mark("families")
+    await t.hold(2500)
+    t.mark("fill")
+    await t.tap_on("LAMP GL7KQM4XPA", 1500)
+    before = await t.count("৳")
+    t.mark("sms_send")
+    await t.tap_on("Send", 0, exact=True)
+    await t.wait_more("৳", before)  # the card SMS, in Bangla
+    t.mark("card_sms")
+    seen = await t.count("৳")
+    await t.hold(2000)
+    t.mark("customers")
+    await t.tab("Customers", 1500)
+    await t.tap_on("Customer 003", 1500)
+    await t.tap_on("Set a plan", 1200)
+    t.mark("four")
+    await t.tap_on("4 weekly parts", 900)
+    t.mark("save_plan")
+    await t.tap_on("Save plan", 1500)
+    t.mark("phone_back")
+    await t.tab("More", 600)  # back to the drawn phone, where the plan SMS arrives
+    await t.find("WXYZ")
+    await t.wait_more("৳", seen, 20000)  # from the job loop, every 5 s (it may be there already)
+    t.mark("plan_sms")
+    await t.hold(5000)
+
+    t.mark("close_nav")
+    await t.tab("Today", 2000)
     t.mark("close")
-    await t.tab("Today", 2500)
-    await t.hold(4000)
+    await t.hold(5000)
     t.mark("end")
     await t.stop()
     await page.context.close()
@@ -411,7 +475,7 @@ async def session_scan(browser, server: Server) -> None:
 
     async def swap(route, request):
         # The app turns the photo upright and re-encodes it, so its bytes would miss the
-        # recorded reading. Send the original file instead, and hold about as long as a real read.
+        # recorded reading. Send the original file instead, after a short read-like pause.
         if request.method != "POST" or not request.url.endswith("/captures"):
             return await route.continue_()
         b = "lampvideo" + str(int(time.time() * 1000))
@@ -420,7 +484,7 @@ async def session_scan(browser, server: Server) -> None:
                 f'Content-Type: image/jpeg\r\n\r\n').encode() + photo + f'\r\n--{b}--\r\n'.encode()
         headers = {k: v for k, v in request.headers.items() if k.lower() not in ("content-type", "content-length")}
         headers["content-type"] = f"multipart/form-data; boundary={b}"
-        await asyncio.sleep(3.5)
+        await asyncio.sleep(1.2)
         await route.continue_(post_data=body, headers=headers)
 
     await page.route("**/captures", swap)
@@ -428,30 +492,33 @@ async def session_scan(browser, server: Server) -> None:
     await open_demo(t)
     await t.start()
     t.mark("scan")
-    await t.hold(600)
-    await t.tab("Scan", 1800)
-    await t.hold(600)
+    await t.hold(3000)
+    t.mark("scan_tab")
+    await t.tab("Scan", 1500)
     x, y, *_ = await t.find("Take a photo")
     async with page.expect_file_chooser() as chooser:
+        t.mark("photo")
         await t.tap(x, y, 0)
-    t.mark("photo")
-    await t.hold(900)
+    await t.hold(700)
     await (await chooser.value).set_files(str(BILL))
-    await t.hold(1600)
+    await t.find("Send", exact=True)
+    await t.hold(1200)
     t.mark("reading")
-    await t.tap_on("Send", 600, exact=True)
-    await t.hold(6000)  # the reading: 3.5 s held, then the rows
+    await t.tap_on("Send", 300, exact=True)
+    await t.find("check", 20000)  # the rows: "Everything is checked" or "n things to check"
     t.mark("rows")
-    await t.hold(1800)
-    for _ in range(14):
+    await t.hold(1500)
+    for _ in range(10):
         try:
             await t.find("Save this bill", 300)
             break
         except SystemExit:
-            await t.drag(-520, ms=380, wait=700)
-    await t.hold(700)
-    await t.tap_on("Save this bill", 2500)
-    await t.hold(2000)
+            await t.drag(-900, y0=720, ms=480, wait=500, fling=False)
+    await t.hold(600)
+    t.mark("save")
+    await t.tap_on("Save this bill", 300)
+    await t.find("Bill saved")
+    await t.hold(2500)
     t.mark("end")
     await t.stop()
     await page.context.close()
@@ -465,6 +532,8 @@ async def main() -> None:
     ap.add_argument("sessions", nargs="*", default=list(SESSIONS), choices=list(SESSIONS))
     ap.add_argument("--web", type=Path, default=ROOT / "mobile" / "build" / "web")
     ap.add_argument("--backend-python", type=Path, default=ROOT / ".phone-test" / "venv" / "bin" / "python")
+    ap.add_argument("--weeks", type=int, help="move the demo shop this many weeks (default: to this week). "
+                    "The voice says 21 December: that is 8 weeks from the seed's 16 Oct")
     a = ap.parse_args()
     if not (a.web / "main.dart.js").exists():
         raise SystemExit(f"No web build in {a.web}. Build one: see video/README.md")
@@ -476,7 +545,7 @@ async def main() -> None:
         browser = await p.chromium.launch(args=["--force-device-scale-factor=2"])
         for name in a.sessions:
             print(f"== {name}")
-            server = Server(a.backend_python)
+            server = Server(a.backend_python, a.weeks)
             server.start()
             try:
                 await SESSIONS[name](browser, server)

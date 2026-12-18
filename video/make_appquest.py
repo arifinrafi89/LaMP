@@ -1,22 +1,27 @@
-"""Cut the AppQuest demo film from the takes (video/README.md).
+"""Cut the AppQuest demo film from the takes and the voice (video/README.md).
 
-    python video/make_appquest.py                     the silent cut: video/out/lamp-appquest-silent.mp4
+    python video/make_appquest.py                     video/out/lamp-appquest.mp4, voiced
     python video/make_appquest.py --stills 2 18 50    stills at these seconds, for checking: video/out/still_*.png
 
 1920x1080 at 60 fps. The app plays in a drawn phone on the right; on the left, each section's name,
-two or three keywords, its big figures, and the four Applink pills, which light as each API does
-its job. Section lengths come from the script (video/VOICEOVER.md). Inside a section the app keeps
-its real speed where it moves: the pauses between screens are shortened or lengthened to fit.
+one or two keywords, its big figures, and the four Applink pills, which light as each API does its job.
 
-The voiced cut (make_appquest_voiced.py) fits the same sections to the recorded voice clips.
+The voice leads. voice_edit.py writes video/voice/timeline.json: where each section starts and every
+word's time. Each section here lasts from its first word to the next section's, and its cues (a pill
+lighting, a figure, a punch-in, an app moment such as a tap) are pinned to the word that names them:
+"@otp" is the start of the word "OTP" in that section, "@code|quote" either spelling, "@and#2" the
+second "and", "+0.3" a little after, "end-0.4" just before the section ends. Between those moments
+the app keeps its real speed where it moves; only its pauses are shortened or lengthened. What moves
+is judged from the frames themselves (a frame the same as the last is a pause), and a section's first
+and last stretch are cut shorter rather than played faster. Each section's app speed is printed.
 """
 import argparse
 import bisect
 import json
 import math
 import os
+import re
 import subprocess
-import sys
 import tempfile
 from dataclasses import dataclass, field
 from multiprocessing import Pool
@@ -29,6 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VIDEO = ROOT / "video"
 TAKES = VIDEO / "takes"
 OUT = VIDEO / "out"
+VOICE = VIDEO / "voice"
 FONTS = ROOT / "mobile" / "assets" / "fonts"
 LOGO = ROOT / "mobile" / "assets" / "images" / "logo-mark-light.png"
 BILL = ROOT / "eval" / "images" / "e01_invoice.jpg"
@@ -51,57 +57,122 @@ LEFT = 150
 
 @dataclass
 class Fig:
-    """A big figure beside the phone: `row` 0 or 1, in at `t`, out at `out`."""
-    t: float
+    """A big figure beside the phone: `row` 0 or 1, in at `t`, out at `out` (seconds or cues)."""
+    t: float | str
     text: str
     label: str
     color: tuple = INK
     row: int = 0
-    out: float = 1e9
+    out: float | str = 1e9
     count: bool = False
-    strike: float | None = None
+    strike: float | str | None = None
 
 
 @dataclass
 class Section:
     key: str
-    dur: float
     take: str
     a: str           # from this mark
     b: str           # to this mark ("(last)": the take's last frame)
     name: str
     chips: list
     figs: list = field(default_factory=list)
-    pill: tuple | None = None     # (pill, at seconds into the section)
-    punch: list = field(default_factory=list)  # (from, to, css x, css y, scale)
+    pill: tuple | None = None     # (pill, cue)
+    punch: list = field(default_factory=list)  # (from cue, to cue, css x, css y, scale)
+    sync: list = field(default_factory=list)   # (take mark, cue): that app moment lands on that word;
+                                               # "^mark": the screen the recorder waited for appears on it
+    dur: float = 0.0              # from the voice timeline
 
 
 PILLS = ["OTP", "Subscription", "CaaS", "SMS"]
 
 SECTIONS = [
-    Section("intro", 4.0, "otp", "intro", "otp", "LaMP", ["IUT_GrandHackAuto", "AppQuest 2.0"]),
-    Section("otp", 12.0, "otp", "otp", "end", "Sign in", ["Applink OTP", "no password"], pill=("OTP", 10.6)),
-    Section("today", 11.0, "main", "today", "plus", "Today", ["cash now", "৳19,000 short"],
-            figs=[Fig(1.4, "৳19,000", "short on Mon 21 Dec", AMBER, count=True)],
-            punch=[(0.9, 4.6, 195, 222, 1.16)]),
-    Section("scan", 15.0, "scan", "scan", "(last)", "Scan", ["AI reads the bill", "owner checks"]),
-    Section("plan", 21.0, "main", "plan", "caas", "Plan + Approvals", ["cheapest money first", "৳0"],
-            figs=[Fig(1.2, "৳422", "borrowing it all", RED, out=14.0, strike=3.4),
-                  Fig(4.0, "৳0", "this plan", BRAND, row=1, out=14.0),
-                  Fig(14.4, "৳11,040", "kept", BRAND, count=True)]),
-    Section("plus", 7.0, "main", "plus", "plan", "LaMP Plus", ["Applink Subscription", "৳50/month"],
-            figs=[Fig(1.0, "৳50", "a month + VAT", BRAND)], pill=("Subscription", 6.0)),
-    Section("caas", 10.0, "main", "caas", "families", "Credit record", ["Applink CaaS", "৳10"],
-            figs=[Fig(0.9, "38 of 41", "bills paid on time", INK), Fig(2.6, "৳10", "once, from mobile balance", BRAND, row=1)],
-            pill=("CaaS", 8.2)),
-    Section("families", 21.0, "main", "families", "close", "Families", ["Applink SMS", "amounts only"],
-            figs=[Fig(10.5, "4 × ৳1,625", "weekly parts, by SMS", BRAND)], pill=("SMS", 4.6)),
-    Section("close", 9.0, "main", "close", "end", "৳11,040 kept", ["4 Applink APIs"],
-            figs=[Fig(1.0, "৳8,200", "short now, and Supplier A's 20 days cover it", AMBER)],
-            punch=[(0.6, 3.6, 195, 243, 1.12)]),
+    Section("intro", "otp", "intro", "otp", "LaMP", ["IUT_GrandHackAuto", "AppQuest 2.0"]),
+    Section("otp", "otp", "otp", "end", "Sign in", ["Applink OTP"], pill=("OTP", "@otp"),
+            sync=[("number", "@phone"), ("code", "@code|quote"), ("^opened", "@opens")]),
+    Section("today", "main", "today", "plus_nav", "Today", ["cash now", "৳19,000 short"],
+            figs=[Fig("@19", "৳19,000", "short on Mon 21 Dec", AMBER, count=True)],
+            punch=[("@about-0.2", "end-0.3", 195, 222, 1.16)], sync=[("today_settled", "@about-0.5")]),
+    Section("scan", "scan", "scan", "end", "Scan", ["AI reads the bill", "owner checks"],
+            sync=[("scan_tab", "@scan-0.4"), ("photo", "@photographs"), ("reading", "@and"), ("^rows", "@line"),
+                  ("save", "@checks")]),
+    Section("plan", "main", "plan", "caas_nav", "Plan + Approvals", ["cheapest money first", "৳0"],
+            figs=[Fig("@cost", "৳422", "borrowing it all", RED, out="@two", strike="@cheaper"),
+                  Fig("@first", "৳0", "this plan", BRAND, row=1, out="@two"),
+                  Fig("@11", "৳11,040", "kept", BRAND, count=True)],
+            sync=[("steps", "@buy-0.4"), ("send", "@ask"), ("approve1", "@two"), ("approve2", "@approvals"),
+                  ("plan_today", "@11")]),
+    Section("plus", "main", "plus", "plan_nav", "LaMP Plus", ["Applink Subscription", "৳50/month"],
+            figs=[Fig("@50", "৳50", "a month + VAT", BRAND)], pill=("Subscription", "@subscription"),
+            sync=[("agree", "@50"), ("^plus_on", "@subscription")]),
+    Section("caas", "main", "caas", "families_nav", "Credit record", ["Applink CaaS", "৳10"],
+            figs=[Fig("@lender", "38 of 41", "bills paid on time", INK),
+                  Fig("@10", "৳10", "from mobile balance", BRAND, row=1)],
+            pill=("CaaS", "@caas|cash"), sync=[("buy", "@buys"), ("pay", "@through"), ("^paid", "@caas|cash")]),
+    Section("families", "main", "families", "close_nav", "Families", ["Applink SMS", "amounts only"],
+            figs=[Fig("@four", "4 × ৳1,625", "weekly parts", BRAND)], pill=("SMS", "@signs"),
+            punch=[("@bangla-0.3", "end-0.3", 195, 200, 1.18)],
+            sync=[("fill", "@lamp"), ("sms_send", "@and#2-0.3"), ("^card_sms", "@signs"), ("customers", "@free-0.3"),
+                  ("four", "@four-0.2"), ("save_plan", "@parts"), ("phone_back", "@plan-0.1"), ("^plan_sms", "@sms")]),
+    Section("close", "main", "close", "end", "৳11,040 kept", ["4 Applink APIs"],
+            figs=[Fig(0.8, "৳8,200", "short, was ৳19,000", AMBER)],
+            punch=[("@less", "@four-0.2", 195, 243, 1.12)]),
 ]
-TOTAL = sum(s.dur for s in SECTIONS)
-STARTS = np.cumsum([0] + [s.dur for s in SECTIONS])[:-1].tolist()
+
+
+# --------------------------------------------------------------------------- the voice's clock
+
+def _timeline():
+    path = VOICE / "timeline.json"
+    if not path.exists():
+        raise SystemExit("No video/voice/timeline.json: run video/voice_edit.py first (video/README.md)")
+    return json.loads(path.read_text())
+
+
+TL = _timeline()
+_SEC = {s["key"]: s for s in TL["sections"]}
+STARTS = [_SEC[s.key]["start"] for s in SECTIONS]
+TOTAL = TL["total"]
+for _k, _s in enumerate(SECTIONS):
+    _s.dur = (STARTS[_k + 1] if _k + 1 < len(SECTIONS) else TOTAL) - STARTS[_k]
+
+_CUE = re.compile(r"(?:@(?P<w>[\w'|]+)(?:#(?P<n>\d+))?(?P<e>:e)?|(?P<end>end))(?P<off>[+-][\d.]+)?")
+
+
+def cue(key, spec):
+    """Seconds into section `key` for a cue: a number, "@word", "@a|b", "@word#2", "@word:e", "end", ± offset."""
+    if spec is None or isinstance(spec, (int, float)):
+        return spec
+    m = _CUE.fullmatch(spec)
+    if not m:
+        raise SystemExit(f"bad cue {spec!r} in {key}")
+    sec = next(s for s in SECTIONS if s.key == key)
+    if m["end"]:
+        t = sec.dur
+    else:
+        names = m["w"].lower().split("|")
+        hits = [w for w in TL["words"] if w["section"] == key and w["n"] in names]
+        n = int(m["n"] or 1)
+        if len(hits) < n:
+            raise SystemExit(f"cue {spec!r}: no such word in {key} ({[w['n'] for w in TL['words'] if w['section'] == key]})")
+        w = hits[n - 1]
+        t = (w["e"] if m["e"] else w["s"]) - _SEC[key]["start"]
+    return round(t + float(m["off"] or 0), 3)
+
+
+for _s in SECTIONS:
+    for _f in _s.figs:
+        _f.t, _f.out, _f.strike = cue(_s.key, _f.t), cue(_s.key, _f.out), cue(_s.key, _f.strike)
+    if _s.pill:
+        _s.pill = (_s.pill[0], cue(_s.key, _s.pill[1]))
+    _s.punch = [(cue(_s.key, a), cue(_s.key, b), x, y, sc) for (a, b, x, y, sc) in _s.punch]
+    _s.sync = [(m, cue(_s.key, c)) for (m, c) in _s.sync]
+
+# The intro follows its line: "Hi, we're team I-U-T Grand Hack Auto, and this is our project: LaMP."
+T_TEAM = cue("intro", "@team") - 0.1        # the team line rises with the team's name
+T_NAME = cue("intro", "@lamp") - 0.3        # "LaMP" rises letter by letter as it is said
+T_MOVE = max(T_NAME + 0.8, _SEC["intro"]["voice"][1] - 0.15)  # then all of it moves into place
+T_CLOSE_GLOW = cue("close", "@four")         # "Four Applink APIs": the pills glow in turn
 
 
 # --------------------------------------------------------------------------- easing and type
@@ -204,6 +275,7 @@ class Assets:
         self.screen_mask = Image.new("L", (SCREEN_W, SCREEN_H), 0)
         ImageDraw.Draw(self.screen_mask).rounded_rectangle([0, 0, SCREEN_W - 1, SCREEN_H - 1], 46, fill=255)
         self.bill = self._bill()
+        self.corner = None  # the mark at its corner size, made once
 
     def _phone_body(self):
         pad = 70
@@ -246,36 +318,110 @@ class Assets:
 
 # --------------------------------------------------------------------------- the takes, retimed
 
-class Clip:
-    """One section's stretch of a take, its pauses fitted to the section's length."""
+def retime(ts, a, b, dur, hold=0.25):
+    """Fit the take's stretch a..b into `dur` seconds. A gap between frames longer than `hold` is a pause
+    and absorbs the difference; motion keeps its real speed. If even pauses cut to `hold` don't fit, the
+    whole stretch speeds up (reported); if there are no pauses to stretch, the last frame holds."""
+    ev = np.array([a] + [t for t in ts if a < t < b] + [b])
+    gaps = np.diff(ev)
+    still = gaps >= hold
+    motion, n, S = gaps[~still].sum(), int(still.sum()), gaps[still].sum()
+    k = (dur - motion - n * hold) / (S - n * hold) if S > n * hold else 1.0
+    speed = 1.0
+    if k < 0:
+        k, speed = 0.0, (motion + n * hold) / dur
+    new = np.where(still, hold + (gaps - hold) * k, gaps) / speed
+    if new.sum() < dur:  # nothing to stretch: wait just before b, the next moment pinned to a word
+        new[-1] += dur - new.sum()
+    speed = max(speed, new.sum() / dur)  # no pauses to shorten: the whole stretch runs faster
+    out = np.concatenate([[0], np.cumsum(new)])
+    return ev, out * (dur / out[-1]), speed
 
-    HOLD = 0.25  # a gap between frames longer than this is a pause, not motion
+
+def frame_changes(take):
+    """Each frame's time and how much it differs from the one before (mean of 0-255, small greyscale).
+    The screencast also sends frames while nothing moves; those count as stillness, which the retime may
+    shorten. Cached beside the take."""
+    d = json.loads((TAKES / take / "take.json").read_text())
+    cache = TAKES / take / "changes.json"
+    if cache.exists() and cache.stat().st_mtime >= (TAKES / take / "take.json").stat().st_mtime:
+        diff = json.loads(cache.read_text())
+    else:
+        diff, prev = [], None
+        for i in range(len(d["frames"])):
+            im = Image.open(TAKES / take / "frames" / f"{i + 1:06d}.jpg").convert("L").resize((97, 211), Image.BILINEAR)
+            a = np.asarray(im, dtype=np.float32)
+            diff.append(255.0 if prev is None else round(float(np.abs(a - prev).mean()), 3))
+            prev = a
+        cache.write_text(json.dumps(diff))
+    return np.array(d["frames"]), np.array(diff)
+
+
+MOVING = 0.08  # a frame that changed by more than this moved; JPEG noise on a still screen stays under 0.03
+
+
+class Clip:
+    """One section's stretch of a take, retimed piece by piece so its sync marks land on their words."""
 
     def __init__(self, sec: Section):
         d = json.loads((TAKES / sec.take / "take.json").read_text())
         self.dir = TAKES / sec.take / "frames"
         self.ts = d["frames"]
+        fts, diff = frame_changes(sec.take)
+        self.ev = fts[diff > MOVING].tolist()
         marks = {m["scene"]: m["t"] for m in d["marks"]}
         s0 = marks[sec.a]
         s1 = self.ts[-1] if sec.b == "(last)" else marks[sec.b]
-        ev = [s0] + [t for t in self.ts if s0 < t < s1] + [s1]
-        gaps = np.diff(ev)
-        still = gaps >= self.HOLD
-        motion = gaps[~still].sum()
-        n = still.sum()
-        S = gaps[still].sum()
-        k = (sec.dur - motion - n * self.HOLD) / (S - n * self.HOLD) if S > n * self.HOLD else 1.0
-        speed = 1.0
-        if k < 0:
-            k = 0.0
-            speed = (motion + n * self.HOLD) / sec.dur
-        new = np.where(still, self.HOLD + (gaps - self.HOLD) * k, gaps) / speed
-        self.src = np.array(ev)
-        self.out = np.concatenate([[0], np.cumsum(new)])
-        self.out *= sec.dur / self.out[-1]
-        self.speed = speed
+        def at(m):
+            """A mark's time; "^mark" (a screen the recorder waited for) is the frame where that screen
+            appeared: the biggest change in the 0.6 s before the recorder noticed it."""
+            if not m.startswith("^"):
+                return marks[m]
+            t = marks[m[1:]]
+            near = np.where((fts >= t - 0.6) & (fts <= t + 0.05))[0]
+            if not len(near) or diff[near].max() <= MOVING:
+                return t
+            j = near[np.argmax(diff[near])]
+            return float(fts[j]) - 1e-3  # a hair before that frame, so the change shows on the word
+
+        anchors = [(s0, 0.0)] + [(at(m), t) for m, t in sec.sync] + [(s1, sec.dur)]
+        for (sa, ta), (sb, tb) in zip(anchors, anchors[1:]):
+            if not (sb > sa and tb > ta):
+                raise SystemExit(f"{sec.key}: sync marks out of order near {ta:.2f} s / {tb:.2f} s")
+        # A section's ends are cuts: if its last stretch is too long for the words, it ends sooner, and
+        # if its first is, the take starts later, rather than the app running faster.
+        s1 = self._fit(anchors[-2][0], s1, anchors[-1][1] - anchors[-2][1], keep="start")
+        anchors[-1] = (s1, sec.dur)
+        if len(anchors) > 2:
+            s0 = self._fit(s0, anchors[1][0], anchors[1][1], keep="end")
+            anchors[0] = (s0, 0.0)
+        src, out, self.speeds = [], [], []
+        for (sa, ta), (sb, tb) in zip(anchors, anchors[1:]):
+            ev, o, sp = retime(self.ev, sa, sb, tb - ta)
+            src.extend(ev if not src else ev[1:])
+            out.extend(o + ta if not out else (o + ta)[1:])
+            self.speeds.append(sp)
+        self.src, self.out = np.array(src), np.array(out)
+        self.speed = max(self.speeds)
+        self.marks = {k: float(np.interp(v, self.src, self.out)) for k, v in marks.items() if s0 <= v <= s1}
         self.taps = [(float(np.interp(t["t"], self.src, self.out)), t["x"], t["y"]) for t in d["taps"] if s0 <= t["t"] <= s1]
         self._cache = (None, None)
+
+    def _fit(self, a, b, dur, keep):
+        """Shorten the stretch a..b until it plays in `dur` at real speed: keep="start" moves its end
+        earlier and returns the new end; keep="end" moves its start later and returns the new start."""
+        def fits(x):
+            return retime(self.ev, *((a, x) if keep == "start" else (x, b)), dur)[2] <= 1.0 + 1e-6
+        whole = b if keep == "start" else a
+        if fits(whole):
+            return whole
+        good, bad = (a, b) if keep == "start" else (b, a)  # a stretch of ~0 s always fits
+        for _ in range(40):
+            mid = (good + bad) / 2
+            good, bad = (mid, bad) if fits(mid) else (good, mid)
+        if abs(good - (a if keep == "start" else b)) < 0.1:
+            return whole  # almost nothing would be left: keep it all, a little faster
+        return good
 
     def frame_at(self, t):
         s = float(np.interp(t, self.out, self.src))
@@ -334,9 +480,9 @@ class Film:
         body, i, tr = self.phone(t)
         p = self.a.body_pad
         cx, cy = PHONE_CX, PHONE_CY
-        # Intro: the phone glides up into place.
-        if t < 4.0:
-            f = ease_out((t - 2.35) / 1.25)
+        # Intro: the phone glides up into place as the name moves to its corner.
+        if t < STARTS[1]:
+            f = ease_out((t - T_MOVE - 0.05) / 1.05)
             cy = lerp(PHONE_CY + 1100, PHONE_CY, f)
             if f <= 0:
                 return
@@ -402,13 +548,19 @@ class Film:
             x += cw + 16
 
     def figures(self, layer, i, tr):
-        sec = SECTIONS[i]
+        # The last section's figures fade as the new name comes in, never cut off in one frame.
+        if i > 0 and tr < 0.35:
+            prev = SECTIONS[i - 1]
+            self._figs(layer, prev, prev.dur + tr, 1 - ease_in_out(tr / 0.35))
+        self._figs(layer, SECTIONS[i], tr, 1.0)
+
+    def _figs(self, layer, sec, tr, fade):
         for fg in sec.figs:
             if tr < fg.t:
                 continue
             f_in = ease_out((tr - fg.t) / 0.45)
             f_out = 1 - ease_in_out((tr - fg.out) / 0.35) if tr > fg.out else 1.0
-            alpha = f_in * f_out
+            alpha = f_in * f_out * fade
             if alpha <= 0.01:
                 continue
             y = 620 + fg.row * 140 + 26 * (1 - f_in)
@@ -432,7 +584,7 @@ class Film:
         for k, sec in enumerate(SECTIONS):
             if sec.pill:
                 lit_at[sec.pill[0]] = STARTS[k] + sec.pill[1]
-        intro_f = ease_out((t - 3.2) / 0.6)
+        intro_f = ease_out((t - T_MOVE - 0.7) / 0.6)
         if intro_f <= 0:
             return
         y, x = 952, LEFT
@@ -444,7 +596,7 @@ class Film:
             on = clamp((t - lit_at[name]) / 0.3)
             pulse = math.sin(math.pi * clamp((t - lit_at[name]) / 0.5)) * 0.12
             # At the close the pills glow one after another.
-            g0 = close_t + 1.6 + 0.45 * k
+            g0 = close_t + T_CLOSE_GLOW + 0.3 * k
             glow = math.sin(math.pi * clamp((t - g0) / 0.6)) if t >= g0 else 0
             label = ("✓ " if on > 0.5 else "") + name
             tw = text_w(label, "mono-m", 26)
@@ -468,9 +620,7 @@ class Film:
         sec = SECTIONS[i]
         if sec.key != "scan":
             return
-        clip = self.clips[i]
-        d = json.loads((TAKES / "scan" / "take.json").read_text())
-        m = {x["scene"]: float(np.interp(x["t"], clip.src, clip.out)) for x in d["marks"] if x["scene"] in ("photo", "reading", "rows")}
+        m = self.clips[i].marks
         t_in, t_read, t_rows = m["photo"], m["reading"], m["rows"]
         if tr < t_in - 0.2:
             return
@@ -499,64 +649,57 @@ class Film:
         cx, cy = 600, 728 + lerp(-380, 0, clamp(f)) + 120 * leave
         canvas.alpha_composite(sh, (round(cx - sh.width / 2), round(cy - sh.height / 2)))
 
-    # ---- the intro: the mark draws itself, the name rises, then both move into place
+    # ---- the intro: the mark draws itself, the team and the name rise with the words, then move into place
 
     def intro(self, layer, t):
-        if t >= 4.6:
-            return
-        move = ease_in_out((t - 2.3) / 1.1)
-        # The mark, revealed by a sweep like the arc of its own circle.
+        move = ease_in_out((t - T_MOVE) / 0.9)
+        # The mark, revealed by a sweep like the arc of its own circle; then it stays in the corner.
         size = lerp(250, 64, move)
         cx, cy = lerp(960, 108, move), lerp(390, 70, move)
-        logo = self.a.logo.resize((round(size * self.a.logo.width / self.a.logo.height), round(size)), Image.LANCZOS)
-        sweep = ease_in_out(t / 0.9)
-        if sweep < 1:
-            mask = Image.new("L", logo.size, 0)
-            ImageDraw.Draw(mask).pieslice([-logo.width, -logo.height, 2 * logo.width, 2 * logo.height],
-                                          -90, -90 + 360 * sweep, fill=255)
-            a = np.array(logo)
-            a[..., 3] = (a[..., 3] * (np.array(mask) / 255)).astype(np.uint8)
-            logo = Image.fromarray(a)
-        sc = 0.85 + 0.15 * ease_back(t / 0.7)
-        if sc != 1:
-            logo = logo.resize((max(1, round(logo.width * sc)), max(1, round(logo.height * sc))), Image.LANCZOS)
-        layer.alpha_composite(logo, (round(cx - logo.width / 2), round(cy - logo.height / 2)))
-        if t >= 4.0:
-            return
-        # "LaMP", letter by letter, then it becomes the first section's name on the left.
+        if move >= 1:
+            if self.a.corner is None:
+                self.a.corner = self.a.logo.resize((round(64 * self.a.logo.width / self.a.logo.height), 64), Image.LANCZOS)
+            logo = self.a.corner
+            layer.alpha_composite(logo, (round(cx - logo.width / 2), round(cy - logo.height / 2)))
+        else:
+            logo = self.a.logo.resize((round(size * self.a.logo.width / self.a.logo.height), round(size)), Image.LANCZOS)
+            sweep = ease_in_out(t / 0.9)
+            if sweep < 1:
+                mask = Image.new("L", logo.size, 0)
+                ImageDraw.Draw(mask).pieslice([-logo.width, -logo.height, 2 * logo.width, 2 * logo.height],
+                                              -90, -90 + 360 * sweep, fill=255)
+                a = np.array(logo)
+                a[..., 3] = (a[..., 3] * (np.array(mask) / 255)).astype(np.uint8)
+                logo = Image.fromarray(a)
+            sc = 0.85 + 0.15 * ease_back(t / 0.7)
+            if sc != 1:
+                logo = logo.resize((max(1, round(logo.width * sc)), max(1, round(logo.height * sc))), Image.LANCZOS)
+            layer.alpha_composite(logo, (round(cx - logo.width / 2), round(cy - logo.height / 2)))
+        if t >= STARTS[1]:
+            return  # from here the heading is the section's own (heading() slides it away)
+        # "LaMP", letter by letter as it is said, then it becomes the first section's name on the left.
         size = lerp(170, 104, move)
         word = "LaMP"
         full = text_w(word, "latin", size)
         x = lerp(960 - full / 2, LEFT, move)
         y = lerp(690, 360, move)
         for k, ch in enumerate(word):
-            f = ease_back((t - 0.55 - 0.1 * k) / 0.45)
+            f = ease_back((t - T_NAME - 0.1 * k) / 0.45)
             color = BRAND_2 if ch == "M" else BRAND
             if move > 0:
                 color = tuple(int(lerp(color[c], INK[c], move)) for c in range(3))
             draw_text(layer, (x, y + 40 * (1 - clamp(f))), ch, "latin", size, color, clamp(f))
             x += text_w(ch, "latin", size)
-        # The team line, then the keyword chips in its place.
-        f = ease_out((t - 1.25) / 0.5) * (1 - ease_in_out((t - 2.2) / 0.3))
+        # The team line, as the team is named; it gives way to the keyword chips.
+        f = ease_out((t - T_TEAM) / 0.5) * (1 - ease_in_out((t - T_MOVE + 0.1) / 0.3))
         line = "team IUT_GrandHackAuto  ·  AppQuest 2.0"
         draw_text(layer, (960 - text_w(line, "latin-m", 40) / 2, 780 + 20 * (1 - f)), line, "latin-m", 40, MUTED, f)
-        uf = ease_in_out((t - 3.0) / 0.5)
+        uf = ease_in_out((t - T_MOVE - 0.55) / 0.4)
         if move >= 1:
             d = ImageDraw.Draw(layer)
             d.rounded_rectangle([LEFT, 382, LEFT + max(8, full * 104 / 170 * uf), 390], 4, fill=(*BRAND_2, 255))
-        chips_f = [ease_back((t - 3.1 - 0.16 * k) / 0.4) for k in range(2)]
+        chips_f = [ease_back((t - T_MOVE - 0.6 - 0.16 * k) / 0.4) for k in range(2)]
         self._chips(layer, SECTIONS[0].chips, LEFT, 428, chips_f)
-
-    def intro_exit(self, layer, t):
-        """4.0 to 4.4: the intro's name and chips slide up and away (the section change)."""
-        if not 4.0 <= t < 4.4:
-            return
-        f = ease_in_out((t - 4.0) / 0.4)
-        sec = SECTIONS[0]
-        w = draw_text(layer, (LEFT, 360 - 70 * f), "LaMP", "latin", 104, INK, 1 - f)
-        ImageDraw.Draw(layer).rounded_rectangle([LEFT, 382 - 70 * f, LEFT + w * (1 - f) + 8, 390 - 70 * f], 4,
-                                                fill=(*BRAND_2, int(255 * (1 - f))))
-        self._chips(layer, sec.chips, LEFT, 428 - 70 * f, [1 - f] * 2, grow=False)
 
     # ---- all of it
 
@@ -571,13 +714,9 @@ class Film:
         i, tr = self.where(t)
         layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         self.intro(layer, t)
-        self.intro_exit(layer, t)
         self.heading(layer, i, tr, t)
         self.figures(layer, i, tr)
         self.pills(layer, t)
-        f = ease_out((t - 3.4) / 0.6)
-        if f > 0:
-            draw_text(layer, (LEFT, 1040), "Demo shop · test data · Applink in test mode", "latin-r", 24, MUTED, 0.85 * f)
         canvas.alpha_composite(layer)
         self.bill(canvas, i, tr)
         self.place_phone(canvas, t)
@@ -622,14 +761,16 @@ def ffmpeg_exe():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--stills", nargs="*", type=float)
-    ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 2))
-    ap.add_argument("--out", type=Path, default=OUT / "lamp-appquest-silent.mp4")
+    ap.add_argument("--jobs", type=int, default=4, help="parallel encoders (each uses 2 threads)")
+    ap.add_argument("--out", type=Path, default=OUT / "lamp-appquest.mp4")
     a = ap.parse_args()
+    os.nice(19)  # the lowest priority: the machine stays usable while it renders
     OUT.mkdir(parents=True, exist_ok=True)
     film = Film()
     for s, c in zip(SECTIONS, film.clips):
-        print(f"  {s.key:9s} {s.dur:5.1f} s   app speed x{c.speed:.2f}")
-    print(f"  total     {TOTAL:5.1f} s")
+        fast = ", ".join(f"x{sp:.2f}" for sp in c.speeds)
+        print(f"  {s.key:9s} {STARTS[SECTIONS.index(s)]:6.2f} +{s.dur:5.2f} s   app speed per piece: {fast}")
+    print(f"  total     {TOTAL:5.2f} s")
     if a.stills is not None:
         for t in a.stills:
             film.render(t).save(OUT / f"still_{t:06.2f}.png")
@@ -645,7 +786,11 @@ def main():
                 print(f"  part {done + 1}/{k}", flush=True)
         (Path(tmp) / "list.txt").write_text("".join(f"file '{j[3]}'\n" for j in jobs))
         subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", f"{tmp}/list.txt",
-                        "-c", "copy", "-movflags", "+faststart", str(a.out)], check=True)
+                        "-c", "copy", f"{tmp}/picture.mp4"], check=True)
+        # The voice (voice_edit.py's master), as AAC at 256 kb/s.
+        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", f"{tmp}/picture.mp4", "-i", str(VOICE / "voice.wav"),
+                        "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
+                        "-movflags", "+faststart", "-shortest", str(a.out)], check=True)
     print(f"  wrote {a.out}")
 
 
