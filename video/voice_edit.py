@@ -13,7 +13,8 @@ The voice is one take, read straight through the script (VOICEOVER.md). This:
    SECTION_GAP (plus that section's PAD, where the app needs longer than the words). Cuts are made in
    the middle of a pause, with short equal-power crossfades, so no word is touched. After the last word
    the take's own room tone follows, not the sound of the phone being stopped.
-3. masters it: a gentle 2.5:1 voice compressor, then -16 LUFS integrated, true peak under -1.5 dBTP.
+3. masters it: a gentle 2.5:1 voice compressor, then -17 LUFS integrated, true peak under -1.5 dBTP, by a
+   look-ahead limiter whose gain eases in and out (no step from one sample to the next, so no clicks).
 4. writes timeline.json: where each section starts in the cut voice, and every word's time, so
    make_appquest.py can put each section, pill and figure on the word that names it.
 
@@ -47,16 +48,30 @@ SECTIONS = [
     ("close", "less worry"),
 ]
 
-HUM = [149.4, 199.2, 224.1, 429.2]  # the room's hum in this take (peaks in its pauses)
+# Notches for a room's hum, measured in the take's pauses. The 18 Dec evening take has none (no peak stands
+# 6 dB over the noise around it), and the first take's (149.4, 199.2, 224.1, 429.2 Hz) fall inside this
+# speaker's pitch (140-229 Hz), so they would nick the voice: none here.
+HUM = []
+HIGHPASS_HZ, HIGHPASS_ORDER = 90, 4  # rumble: zero-phase, so 8th-order steep; ~0.25 dB off at 140 Hz, the voice's lowest
 MAX_ATTEN_DB = 18.0                 # the denoiser never pulls a bin down by more than this
 CLICK_RATIO, CLICK_MS = 15.0, 3     # a click: a burst above 4 kHz this many times its 40 ms surround, this short
+ISLAND_DB = 10.0                    # the pause tidier: a sound in a pause stands this far over the room
+NOISE_MAX = 0.25                    # a click, thump or squeak is this short or shorter,
+NOISE_UNDER = 15.0                  # at least this far under the voice,
+CLICK_MARGIN = 0.10                 # and is taken down only this far from every word
+BREATH_MIN, BREATH_MAX = 0.10, 0.70  # a breath or a smack lasts this long
+RELEASE_GAP = 0.20                  # nothing this soon after speech is touched: a word's last t, k or p
+CORE_TRIM = 0.08                    # a word's core: its time as heard, this much in from each end
+BREATH_DB = 8.0                     # breaths and smacks are turned down this much, not taken out
 PAUSE_COMMA = 0.30                  # longest pause kept inside a sentence
 PAUSE_SENTENCE = 0.45               # longest pause kept after a full stop
 SECTION_GAP = 0.70                  # the breath between two sections
 LEAD = 0.30                         # a section's picture starts this long before its first word
 HEAD, TAIL = 0.15, 0.90             # before the first word, after the last
 XFADE = 0.02                        # crossfade at each cut, in seconds
-LUFS, CEILING_DB = -16.0, -1.5
+# -17 LUFS, not -16: this expressive take peaks 19 dB over its average, and at -16 the limiter would take up to
+# 4.9 dB off its stressed vowels; at -17 it takes at most 3.3 dB, over 2 dB on under 1% of the voice.
+LUFS, CEILING_DB = -17.0, -1.5
 
 # Extra seconds of quiet at the end of a section, where the picture needs longer than the words.
 # intro: after "...our project: LaMP." the name and logo move into place and the phone glides up.
@@ -96,7 +111,7 @@ def declick(x):
 
 def clean(x):
     x = declick(x)
-    x = sosfiltfilt(butter(2, 70, "highpass", fs=SR, output="sos"), x)
+    x = sosfiltfilt(butter(HIGHPASS_ORDER, HIGHPASS_HZ, "highpass", fs=SR, output="sos"), x)
     for f0 in HUM:
         b, a = iirnotch(f0, 35, SR)
         x = filtfilt(b, a, x)
@@ -119,6 +134,83 @@ def clean(x):
     G = np.maximum(uniform_filter1d(G, 3, axis=0), gmin)
     _, y = istft(X * G, SR, window="hann", nperseg=nfft, noverlap=nfft - hop, boundary=True)
     return y[: len(x)]
+
+
+def voiced(seg):
+    """Share of 20 ms frames in seg with a clear pitch in this speaker's range (110-320 Hz; the take's
+    voice runs 140-229 Hz). A word's vowels have one; a breath, a click, a lip smack or a low thump
+    has none (a thump's slow ringing sits below this range)."""
+    n, hits, tot = int(0.02 * SR), 0, 0
+    for i in range(0, len(seg) - n, n // 2):
+        fr = seg[i:i + n] - seg[i:i + n].mean()
+        if np.sqrt((fr ** 2).mean()) < 1e-4:
+            continue
+        ac = np.correlate(fr, fr, "full")[n - 1:]
+        ac = ac / (ac[0] + 1e-12)
+        tot += 1
+        hits += ac[int(SR / 320): int(SR / 110)].max() > 0.5
+    return hits / tot if tot else 0.0
+
+
+def tidy_pauses(y, words):
+    """Mouth clicks, thumps, lip smacks and breaths in the pauses. A sound counts only if it stands
+    alone, with 20 ms of quiet on both sides, so nothing joined to a word is touched:
+    - a click, thump or squeak (NOISE_MAX or shorter, NOISE_UNDER dB or more under the voice) at least
+      CLICK_MARGIN from every word the speech model heard goes down to the room's level, pitch or not
+      (a steady tone in the room can make a click look voiced);
+    - a longer sound with no pitch (a breath, a smack) that stays out of every word's core (the word's
+      time as heard, less CORE_TRIM at each end, as the model's word edges run wide) is turned down
+      BREATH_DB, not taken out, so the voice still breathes.
+    Every word keeps its own sound: the gain inside each core is checked to stay at 1. Gains ease in
+    and out over 5 ms."""
+    hop = SR // 200                                                  # 5 ms
+    env = 20 * np.log10(np.sqrt((y[: len(y) // hop * hop].reshape(-1, hop) ** 2).mean(1)) + 1e-10)
+    floor, loud = np.percentile(env, 10), np.percentile(env, 90)
+    t = np.arange(len(env)) * 0.005
+    near, core = np.zeros(len(env), bool), np.zeros(len(env), bool)
+    for w in words:
+        near |= (t > w["s"] - CLICK_MARGIN) & (t < w["e"] + CLICK_MARGIN)
+        core |= (t > w["s"] + CORE_TRIM) & (t < w["e"] - CORE_TRIM)
+    up = env > floor + ISLAND_DB
+    lab, n = label(up)
+    spans = [(np.where(lab == k)[0][0], np.where(lab == k)[0][-1] + 1) for k in range(1, n + 1)]
+    # Speech, from the sound itself: islands of at least 60 ms that come within 20 dB of the loud voice.
+    speech = [(a, b) for a, b in spans if b - a >= 12 and env[a:b].max() >= loud - 20]
+    ends, starts = np.array([b for _, b in speech]), np.array([a for a, _ in speech])
+    g = np.ones(len(env))
+    done = []
+    for a, b in spans:
+        if a < 5 or b > len(env) - 5 or up[a - 4:a].any() or up[b:b + 4].any():
+            continue                                                 # not alone: part of a word
+        dur = (b - a) * 0.005
+        before = ends[ends <= a]
+        after = starts[starts >= b]
+        gap_prev = (a - before.max()) * 0.005 if len(before) else 9.0
+        gap_next = (after.min() - b) * 0.005 if len(after) else 9.0
+        if gap_prev < RELEASE_GAP:
+            continue                                                 # could be a word's final t, k or p
+        if (dur <= NOISE_MAX and gap_next >= 0.05 and not near[a:b].any()
+                and env[a:b].max() <= loud - NOISE_UNDER):
+            gain, kind = 10 ** ((floor + 3 - env[a:b].max()) / 20), "click"
+        elif BREATH_MIN <= dur <= BREATH_MAX:
+            if core[a - 1:b + 1].any() or voiced(y[a * hop: b * hop]) > 0.15:
+                continue
+            gain, kind = 10 ** (-BREATH_DB / 20), "breath/smack"
+        else:
+            continue
+        g[a - 1:b + 1] = np.minimum(g[a - 1:b + 1], gain)            # one frame wider: the easing must not leave its edges
+        done.append((a * 0.005, dur, env[a:b].max(), kind))
+    gs = np.interp(np.arange(len(y)) / hop, np.arange(len(g)), g)
+    gs = uniform_filter1d(gs, int(0.005 * SR))                        # 5 ms ease in and out
+    in_words = np.interp(np.arange(len(y)) / hop, np.arange(len(core)), core.astype(float)) > 0.99
+    worst = gs[in_words].min() if in_words.any() else 1.0
+    if worst < 0.999:
+        raise SystemExit(f"the pause tidier would turn down a word ({20 * np.log10(worst):.1f} dB): check it")
+    for (s, dur, pk, kind) in done:
+        print(f"  {kind:12s} at {s:6.2f} s of the take, {dur * 1000:4.0f} ms, peak {pk:5.1f} dBFS")
+    print(f"  pauses tidied: {sum(d[3] == 'click' for d in done)} clicks, thumps or squeaks to the room's level,"
+          f" {sum(d[3] != 'click' for d in done)} breaths or smacks down {BREATH_DB:.0f} dB; every word untouched")
+    return y * gs
 
 
 # --------------------------------------------------------------------------- 2. tighten
@@ -156,9 +248,25 @@ def section_onsets(words):
 
 
 def room_tone(y, quiet_runs, n):
-    """n samples of the take's own quiet, looped with crossfades."""
-    a, b = max(quiet_runs, key=lambda r: r[1] - r[0])
-    tone = y[int((a + 0.05) * SR): int((b - 0.05) * SR)]
+    """n samples of the take's own quiet, looped with crossfades. It comes from the longest stretch of
+    any pause with nothing in it 6 dB over the room's median (a tick in the source would repeat in
+    every pause it fills)."""
+    hop = SR // 500                                                  # 2 ms
+    env = 20 * np.log10(np.sqrt((y[: len(y) // hop * hop].reshape(-1, hop) ** 2).mean(1)) + 1e-10)
+    spans = [(int((a + 0.05) * 500), int((b - 0.05) * 500)) for a, b in quiet_runs if b - a > 0.3]
+    med = np.median(np.concatenate([env[i:j] for i, j in spans]))
+    best = (0, 0)
+    for i, j in spans:
+        ok = np.append(env[i:j] <= med + 6, False)
+        s = None
+        for k, v in enumerate(ok):
+            if v and s is None:
+                s = k
+            elif not v and s is not None:
+                if k - s > best[1] - best[0]:
+                    best = (i + s + 5, i + k - 5)                    # 10 ms in from anything louder
+                s = None
+    tone = y[best[0] * hop: best[1] * hop]
     out = np.zeros(0)
     xf = int(XFADE * SR)
     while len(out) < n:
@@ -191,7 +299,11 @@ def tighten(y, words, starts):
         if not cand:
             raise SystemExit(f"no pause before {SECTIONS[k][0]!r} at {w0:.2f} s")
         breaks[min(cand, key=lambda r: abs(r[1] - w0))] = k
-    start = max(0.0, runs[0][1] - HEAD) if runs and runs[0][0] <= 0.01 else 0.0
+    # The take starts at the quiet just before the first word, whatever sound comes before it (the phone
+    # being started, a breath, room noise that breaks the quiet into pieces).
+    w0 = words[0]["s"]
+    lead = [r for r in runs if r[0] < w0 + 0.25 and r[1] > w0 - 0.9]
+    start = max(0.0, min(lead, key=lambda r: abs(r[1] - w0))[1] - HEAD) if lead else 0.0
     src_end = min(len(y) / SR, voice_end + 0.12)
 
     xf = XFADE
@@ -263,21 +375,40 @@ def compress(y, ratio=2.5, knee=6.0, attack=0.008, release=0.15):
     return y * uniform_filter1d(g, hop * 4)
 
 
+def limit(y):
+    """A true-peak limiter, 4x oversampled, with a 5 ms look-ahead. The gain eases down over those 5 ms
+    (two short moving averages over a held minimum, so it is always at or under what each peak needs and
+    never steps from one sample to the next, which would click) and eases back up over 80 ms."""
+    ceiling = 10 ** (CEILING_DB / 20)
+    need = np.minimum(1.0, ceiling / (np.abs(resample_poly(y, 4, 1)) + 1e-12)).reshape(-1, 4).min(1)[: len(y)]
+    look = int(0.005 * SR)
+    g = -maximum_filter1d(-need, 2 * look + 1)         # hold each peak's gain for 5 ms either side
+    for _ in range(2):                                 # then smooth it, within that hold
+        g = uniform_filter1d(g, look // 2 + 1)
+    g = np.minimum(g, need)
+    rel = np.exp(-1 / (0.08 * SR))
+    for i in range(1, len(g)):                         # release 80 ms
+        if g[i] > g[i - 1]:
+            g[i] = min(g[i], 1 - (1 - g[i - 1]) * rel)
+    return y * g, g
+
+
 def master(y):
+    """Compress, then set LUFS under a -1.5 dBTP ceiling. Limiting takes a little loudness away, so
+    the level is measured again and the limiter run again until the voice sits on LUFS."""
     meter = pyloudnorm.Meter(SR)
     y = compress(y)
-    y = y * 10 ** ((LUFS - meter.integrated_loudness(y)) / 20)
-    ceiling = 10 ** (CEILING_DB / 20)
-    up = resample_poly(y, 4, 1)  # true peak, 4x oversampled
-    need = np.minimum(1.0, ceiling / (np.abs(up) + 1e-12))
-    need = need.reshape(-1, 4).min(1)[: len(y)]
-    look = int(0.005 * SR)
-    g = -maximum_filter1d(-need, 2 * look + 1)           # look ahead 5 ms
-    rel = np.exp(-1 / (0.08 * SR))
-    for i in range(1, len(g)):                          # release 80 ms
-        g[i] = min(g[i], 1 - (1 - g[i - 1]) * rel) if g[i] >= g[i - 1] else g[i]
-    print(f"  limiter: at most {-20 * np.log10(g.min()):.1f} dB, on {100 * (g < 0.89).mean():.2f}% of the voice by >1 dB")
-    return y * g, meter.integrated_loudness(y * g), 20 * np.log10(np.abs(resample_poly(y * g, 4, 1)).max())
+    gain = LUFS - meter.integrated_loudness(y)
+    for _ in range(4):
+        out, g = limit(y * 10 ** (gain / 20))
+        short = LUFS - meter.integrated_loudness(out)
+        if abs(short) < 0.05:
+            break
+        gain += short
+    steps = np.abs(np.diff(20 * np.log10(g)))
+    print(f"  limiter: at most {-20 * np.log10(g.min()):.1f} dB, on {100 * (g < 0.89).mean():.2f}% of the voice by >1 dB;"
+          f" largest gain change between two samples {steps.max():.3f} dB")
+    return out, meter.integrated_loudness(out), 20 * np.log10(np.abs(resample_poly(out, 4, 1)).max())
 
 
 def main():
@@ -285,7 +416,7 @@ def main():
     assert sr == SR, "raw.wav must be 48 kHz mono"
     words = [w for seg in json.loads((VOICE / "transcript.json").read_text()) for w in seg["words"]]
     starts = section_onsets(words)
-    y = clean(x)
+    y = tidy_pauses(clean(x), words)
     cut, to_out, onsets, offsets, th = tighten(y, words, starts)
     voice, lufs, tp = master(cut)
     fi, fo = int(0.02 * SR), int(0.35 * SR)    # no step at the first sample, and silence at the last

@@ -13,7 +13,7 @@ python video/voice_edit.py                                   # video/voice/voice
 
 `voice_edit.py` cleans the take (mouth clicks tamed, a high-pass, notches on the room's hum, a Wiener filter
 with capped attenuation), cuts long pauses down in their middles, sets a steady breath between sections, and masters it to
--16 LUFS. It never speeds up, slows down or re-pitches the voice. `timeline.json` holds where each section
+-17 LUFS. It never speeds up, slows down or re-pitches the voice. `timeline.json` holds where each section
 starts and every word's time; `PAD` in the script gives a section extra quiet where the picture needs it.
 
 ## 2. Record the app (`record_appquest.py`)

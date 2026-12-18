@@ -113,7 +113,7 @@ SECTIONS = [
             figs=[Fig("@four", "4 × ৳1,625", "weekly parts", BRAND)], pill=("SMS", "@signs"),
             punch=[("@bangla-0.3", "end-0.3", 195, 200, 1.18)],
             sync=[("fill", "@lamp"), ("sms_send", "@and#2-0.3"), ("^card_sms", "@signs"), ("customers", "@free-0.3"),
-                  ("four", "@four-0.2"), ("save_plan", "@parts"), ("phone_back", "@plan-0.1"), ("^plan_sms", "@sms")]),
+                  ("four", "@four-0.3"), ("save_plan", "@parts+0.05"), ("phone_back", "@plan-0.1"), ("^plan_sms", "@sms")]),
     Section("close", "main", "close", "end", "৳11,040 kept", ["4 Applink APIs"],
             figs=[Fig(0.8, "৳8,200", "short, was ৳19,000", AMBER)],
             punch=[("@less", "@four-0.2", 195, 243, 1.12)]),
