@@ -228,7 +228,7 @@ class _Plan extends StatelessWidget {
   }
 }
 
-/// Where the family's SMS stands, and what the owner can do about it.
+/// Where the family's SMS stands (its chip), and what the owner can do about it.
 class _Sms extends StatelessWidget {
   const _Sms({required this.customer});
 
@@ -240,13 +240,6 @@ class _Sms extends StatelessWidget {
     final c = context.lamp;
     final cu = customer;
     final counter = context.watch<MeController>().me?.counterRoute ?? false;
-    final words = switch (cu.smsStatus) {
-      SmsStatus.none => l.smsNoneBody,
-      SmsStatus.pending => l.smsPendingBody,
-      SmsStatus.on => l.smsOnBody,
-      SmsStatus.stopped => l.smsStoppedBody,
-      SmsStatus.failed => l.smsFailedBody,
-    };
     return LampCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -259,8 +252,6 @@ class _Sms extends StatelessWidget {
               ?smsChip(l, cu.smsStatus),
             ],
           ),
-          const SizedBox(height: Gap.sm),
-          Text(words, style: LaMPType.body.copyWith(color: c.inkMuted)),
           if (cu.canJoin) ...[
             const SizedBox(height: Gap.md),
             JoinBox(join: cu.join),

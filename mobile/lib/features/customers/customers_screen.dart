@@ -84,7 +84,6 @@ class _List extends StatelessWidget {
           LampEmpty(
             icon: Icons.people_outline,
             title: l.customersEmptyTitle,
-            message: l.customersEmptyBody,
             action: addCustomerButton(context),
           )
         else ...[

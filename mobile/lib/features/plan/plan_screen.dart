@@ -32,7 +32,6 @@ class PlanScreen extends StatelessWidget {
     final l = L10n.of(context);
     return PlusGate(
       title: l.navPlan,
-      what: l.planWhat,
       icon: Icons.event_note_outlined,
       allowed: (e) => e.plan,
       child: ChangeNotifierProvider(
@@ -60,7 +59,7 @@ class _PlanView extends StatelessWidget {
 
     final Widget body;
     if (data == null && problem?.code == 'plus_required') {
-      body = PlusLocked(title: l.navPlan, what: l.planWhat, icon: Icons.event_note_outlined);
+      body = PlusLocked(title: l.navPlan, icon: Icons.event_note_outlined);
     } else if (data == null && problem != null) {
       body = LampFailed(problem: problem, onRetry: plan.load);
     } else if (data == null) {
@@ -75,7 +74,7 @@ class _PlanView extends StatelessWidget {
     } else if (data.need.amount <= 0 && data.steps.isEmpty) {
       body = ListView(
         padding: const EdgeInsets.all(Gap.lg),
-        children: [LampEmpty(icon: Icons.check_circle_outline, title: l.planNothingTitle, message: l.planNothingBody)],
+        children: [LampEmpty(icon: Icons.check_circle_outline, title: l.planNothingTitle)],
       );
     } else {
       body = RefreshIndicator(
@@ -150,10 +149,6 @@ class _Plan extends StatelessWidget {
                     l.planBorrowAll(formatMoney(data.naiveCost, bangla: bn)),
                     style: LaMPType.caption.copyWith(color: c.inkMuted),
                   ),
-                if (data.fallbacks.isNotEmpty) ...[
-                  const SizedBox(height: Gap.sm),
-                  Text(l.planLoanNote, style: LaMPType.caption.copyWith(color: c.inkMuted)),
-                ],
                 const SizedBox(height: Gap.md),
                 _Send(plan: data),
               ],

@@ -78,8 +78,6 @@ class _CreditView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(l.creditWhat, style: LaMPType.body.copyWith(color: c.inkMuted)),
-                    const SizedBox(height: Gap.md),
                     Text(
                       data.billsTotal == 0
                           ? l.creditNoBills
