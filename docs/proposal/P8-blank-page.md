@@ -6,7 +6,7 @@
 
 | Green Life | With paper | With LaMP |
 |---|---|---|
-| **Short day** | Found when Supplier A asks for BDT 60,000 | Seen 10 days ahead: "Short BDT 19,000 on 26 Oct" |
+| **Short day** | Found when Supplier A asks for BDT 60,000 | Seen 10 days ahead: "Short BDT 19,000 on 21 Dec" |
 | **The gap** | Borrow all BDT 19,000: BDT 421.64 interest; repayments take 48% of the month's net cash flow | Two approvals: 12 boxes of the slow seller instead of 30, and 20 more days from Supplier A. The gap is BDT 0 |
 | **Stock** | BDT 10,800 bought to expire unsold; BDT 9,200 misses its return cutoff | Nothing bought to be thrown away; returns shown before the cutoff |
 | **Families** | BDT 38,000 owed, in a khata | A card SMS, an agreed plan, a reminder before each part |
@@ -23,11 +23,11 @@ A button phone, no data, no app. The thread with 21213, word for word: no name, 
 >
 > **21213 →** Green Life Pharmacy: you owe BDT 6,500 (card GL-7KQM-4XPA). Text LAMP to 21213 for your balance. Stop: LAMP STOP
 >
-> **21213 →** Green Life Pharmacy: 4 weekly parts of BDT 1,625, first on Thu 29 Oct. We'll text you 2 days before each one.
+> **21213 →** Green Life Pharmacy: 4 weekly parts of BDT 1,625, first on Fri 11 Dec. We'll text you 2 days before each one.
 >
 > **Family →** LAMP
 >
-> **21213 →** Green Life Pharmacy: you owe BDT 4,875. Next: BDT 1,625 on Thu 5 Nov.
+> **21213 →** Green Life Pharmacy: you owe BDT 4,875. Next: BDT 1,625 on Fri 18 Dec.
 
 ## 3. The trust rules
 

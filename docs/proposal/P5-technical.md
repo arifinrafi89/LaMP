@@ -8,7 +8,7 @@
 
 ## The app (Flutter, one code base)
 
-- **Android** (the owner's APK) and **the web** (the judges' link). **Screens:** Today, Scan, Stock, Customers, Cash, Plan, Approvals, Ask, the credit record and LaMP Plus.
+- **Android** (the owner's APK) and **the web**. **Screens:** Today, Scan, Stock, Customers, Cash, Plan, Approvals, Ask, the credit record and LaMP Plus.
 - **Bangla and English.** **Works on a weak network:** an offline cache; retries never record a payment twice.
 - **The app never holds an Applink credential.** It talks only to our server, through one typed client tested in CI.
 

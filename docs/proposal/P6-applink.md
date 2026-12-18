@@ -34,6 +34,6 @@ From Applink's documentation and its AI Skill, each with tests:
 - **Callbacks are checked:** each app's four addresses carry a secret path; the application id must match; a repeated callback is recognised and changes nothing. Their bodies are never logged.
 - **Numbers in Applink's format** (`tel:8801…`); owners are keyed by the id the OTP returns, so masked numbers work.
 - **Credentials only in the server's environment:** never in the app, the code or the logs.
-- **Three modes:** `mock` (tests and the judges' demo shop, which never reaches Applink), `sandbox` and `live`.
+- **Three modes:** `mock` (tests and the demo shop, which never reach Applink), `sandbox` and `live`.
 
 Applink approved both apps on 30 Nov. The demo and the video run on the mock; the sandbox and then live come next, from our server's provisioned addresses.
