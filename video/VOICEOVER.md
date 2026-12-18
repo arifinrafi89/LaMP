@@ -37,7 +37,7 @@ The "Keywords" column is all the text the film puts beside the phone: the sectio
 
 | Time | Keywords on screen | On screen | Say |
 |---|---|---|---|
-| 0:00–0:04 | **LaMP** · IUT_GrandHackAuto · AppQuest 2.0 | The phone glides up into place on LaMP's welcome screen (its logo, "Welcome to LaMP"). | "*Hi!* We're team I-U-T Grand Hack Auto, and this is our project: *LaMP*." |
+| 0:00–0:04 | **LaMP** · IUT_GrandHackAuto · AppQuest 2.0 | LaMP's logo draws itself in a circular sweep; **LaMP** rises letter by letter, with "team IUT_GrandHackAuto · AppQuest 2.0" under it. Then the logo shrinks to the top-left corner, "LaMP" slides left to become the heading, the team name becomes its keywords, and the phone glides up on the welcome screen. | "*Hi!* We're team I-U-T Grand Hack Auto, and this is our project: *LaMP*." |
 | 0:04–0:16 | **Sign in** · Applink OTP · no password | The terms are ticked; a made-up test number (`01999990025`) is typed; the code screen; the code goes in and the shop opens. The **OTP** pill lights. | "A neighbourhood pharmacy runs on *trust*, and on a paper khata. LaMP puts it on the owner's phone: a Banglalink number, a code from Applink's OTP, and the shop opens." |
 | 0:16–0:27 | **Today** · cash now · ৳19,000 short | Green Life Pharmacy's Today. The phone **punches in** on "Short ৳19,000 on Mon 21 Dec"; beside it, **৳19,000 short · 21 Dec** counts up in amber. | "The Today section shows the worry the owner *carries home*: about 19,000 taka short on 21 December, when Supplier A is due." |
 | 0:27–0:42 | **Scan** · AI reads the bill · owner checks | The camera opens. The **paper bill drops in** large beside the phone, slightly tilted, and a green **scan line sweeps** down it while LaMP reads. The rows appear ("Everything is checked"); the owner looks through them and saves. | "*No more typing after closing time.* In the Scan section, the owner photographs a bill, and LaMP reads every line: product, batch, expiry, price. Nothing is saved until the owner checks it." |
@@ -45,7 +45,7 @@ The "Keywords" column is all the text the film puts beside the phone: the sectio
 | 1:03–1:10 | **LaMP Plus** · Applink Subscription · ৳50/month | Plus: "BDT 50 a month + VAT from your mobile balance. Stop any time."; Agree; the code; "LaMP Plus is on". The **Subscription** pill lights. | "That planning is LaMP Plus: 50 taka a month plus VAT, through an Applink subscription." |
 | 1:10–1:20 | **Credit record** · Applink CaaS · ৳10 | "38 of 41 bills paid on time, over 3 months"; "Get my record for BDT 10"; the code; "Your record is ready", to share with one lender for 7 days. The **CaaS** pill lights. | "When a lender asks for proof, the owner buys a credit record for 10 taka, paid from the Banglalink balance through Applink's CaaS." |
 | 1:20–1:41 | **Families** · Applink SMS · amounts only | The drawn basic phone: `LAMP GL7KQM4XPA` to 21213; the card SMS **pops in**, in Bangla (shop name, amount, card code); the owner sets 4 weekly parts of ৳1,625; the card shows **SMS on**; the plan SMS arrives on the drawn phone. The **SMS** pill lights. | "*Families need no smartphone.* They text LAMP and their card code to 21213, and Applink's subscription signs them up, free. The owner sets four weekly parts, and the plan arrives by SMS, in Bangla: amounts only, never a name or a medicine." |
-| 1:41–1:50 | **৳11,040 kept** · 4 Applink APIs | Today, now short only ৳8,200; **৳11,040 kept** beside the phone. The four pills (OTP, Subscription, CaaS, SMS) glow one after another. | "Less worry for the owner, *dignity* for families, and about 11,000 taka kept. Four Applink APIs, each doing a real job." |
+| 1:41–1:50 | **৳11,040 kept** · 4 Applink APIs |  The heading is **৳11,040 kept**; Today, now short only **৳8,200**, which Supplier A's 20 extra days cover. The four pills (OTP, Subscription, CaaS, SMS) glow one after another, and the film fades out on the app.  | "Less worry for the owner, *dignity* for families, and about 11,000 taka kept. Four Applink APIs, each doing a real job." |
 
 ## The look
 
@@ -57,7 +57,7 @@ The "Keywords" column is all the text the film puts beside the phone: the sectio
   - Words in Anek Latin, figures in IBM Plex Mono (the app's own fonts).
   - The background is a soft gradient with faint ruled lines drifting slowly, a nod to the paper khata.
 - **Transitions** (each half a second or less, eased, never a hard jump):
-  - **Opening:** no title card. The phone glides up into place on the welcome screen while the intro is said.
+  - **Opening:** a short logo animation, not a title card: the mark draws itself, "LaMP" and the team name rise, then they move into place as the first heading while the phone glides up. It lasts the 4 seconds of the intro line.
   - **Between sections:** the old name and keywords slide up and away; the new name rises in, and its keyword chips pop in one after the other. A thin green underline sweeps under the name, and the phone's screen cross-fades.
   - **Punch-ins:** on each key figure the phone leans in towards it, holds, and eases back.
   - **Big figures** count up beside the phone. The 422 taka loan is struck through with a drawn red line.
