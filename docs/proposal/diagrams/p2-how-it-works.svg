@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 106" font-family="Times New Roman, Times, serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b7791f"/></marker></defs>
+<g text-anchor="middle" fill="#333">
+<rect x="2" y="4" width="120" height="98" rx="8" fill="#e8f3ef" stroke="#0f6e56" stroke-width="1.4"/>
+<circle cx="62.0" cy="22" r="10" fill="#0f6e56"/><text x="62.0" y="26" fill="#fff" font-size="11" font-weight="700">1</text>
+<text x="62.0" y="50" font-size="12.5" font-weight="700" fill="#0f6e56">Snap the paper</text>
+<text x="62.0" y="70" font-size="11">a supplier bill or</text>
+<text x="62.0" y="85" font-size="11">a sales-book page</text>
+<line x1="125" y1="53.0" x2="148" y2="53.0" stroke="#b7791f" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="151" y="4" width="120" height="98" rx="8" fill="#e8f3ef" stroke="#0f6e56" stroke-width="1.4"/>
+<circle cx="211.0" cy="22" r="10" fill="#0f6e56"/><text x="211.0" y="26" fill="#fff" font-size="11" font-weight="700">2</text>
+<text x="211.0" y="50" font-size="12.5" font-weight="700" fill="#0f6e56">AI reads it</text>
+<text x="211.0" y="70" font-size="11">plain code checks</text>
+<text x="211.0" y="85" font-size="11">every total</text>
+<line x1="274" y1="53.0" x2="297" y2="53.0" stroke="#b7791f" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="300" y="4" width="120" height="98" rx="8" fill="#e8f3ef" stroke="#0f6e56" stroke-width="1.4"/>
+<circle cx="360.0" cy="22" r="10" fill="#0f6e56"/><text x="360.0" y="26" fill="#fff" font-size="11" font-weight="700">3</text>
+<text x="360.0" y="50" font-size="12.5" font-weight="700" fill="#0f6e56">The short day</text>
+<text x="360.0" y="70" font-size="11">seen 10 days ahead:</text>
+<text x="360.0" y="85" font-size="11">short BDT 19,000</text>
+<line x1="423" y1="53.0" x2="446" y2="53.0" stroke="#b7791f" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="449" y="4" width="120" height="98" rx="8" fill="#e8f3ef" stroke="#0f6e56" stroke-width="1.4"/>
+<circle cx="509.0" cy="22" r="10" fill="#0f6e56"/><text x="509.0" y="26" fill="#fff" font-size="11" font-weight="700">4</text>
+<text x="509.0" y="50" font-size="12.5" font-weight="700" fill="#0f6e56">The cheapest way</text>
+<text x="509.0" y="70" font-size="11">2 approvals: gap BDT 0,</text>
+<text x="509.0" y="85" font-size="11">BDT 11,040 saved</text>
+<line x1="572" y1="53.0" x2="595" y2="53.0" stroke="#b7791f" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="598" y="4" width="120" height="98" rx="8" fill="#fff7e0" stroke="#b7791f" stroke-width="1.4"/>
+<circle cx="658.0" cy="22" r="10" fill="#b7791f"/><text x="658.0" y="26" fill="#fff" font-size="11" font-weight="700">5</text>
+<text x="658.0" y="50" font-size="12.5" font-weight="700" fill="#8a5a12">Families by SMS</text>
+<text x="658.0" y="70" font-size="11">any phone, no app,</text>
+<text x="658.0" y="85" font-size="11">amounts only</text>
+</g></svg>

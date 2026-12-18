@@ -66,6 +66,26 @@ img.diagram { width: 100%; height: auto; display: block; margin: 2px 0 6px; }
 .stat b { display: block; font-size: 13pt; color: #0f6e56; line-height: 1.15; }
 .stat span { display: block; font-size: 8.8pt; color: #3a3a3a; line-height: 1.25; }
 .team { background: #ffe58a; }
+.lead { font-size: 11.5pt; line-height: 1.3; margin: 2px 0 8px; }
+.shots { display: flex; gap: 7px; margin: 4px 0 8px; align-items: flex-start; }
+.shots figure { flex: 1; margin: 0; min-width: 0; }
+.shots img { width: 100%; display: block; border: 1px solid #cfd8d4; border-radius: 7px; }
+.shots figcaption { font-size: 8.8pt; line-height: 1.2; margin-top: 3px; text-align: center; }
+.shots figcaption b { color: #0f6e56; display: block; font-size: 9.6pt; }
+.shots .arrow { flex: 0 0 auto; align-self: center; color: #b7791f; font-size: 16pt; }
+.cols { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 6px; }
+.cols > .main { flex: 1; min-width: 0; }
+.cols > .side { flex: 0 0 30%; }
+.cols > .side img { width: 100%; display: block; border: 1px solid #cfd8d4; border-radius: 7px; }
+.cols > .side p { font-size: 8.6pt; text-align: center; margin: 3px 0 0; }
+.cards { display: flex; gap: 6px; margin: 4px 0 8px; }
+.card { flex: 1; border: 1px solid #cfe3dc; border-top: 3px solid #0f6e56; border-radius: 3px; background: #f3f9f6;
+        padding: 4px 7px; font-size: 9.2pt; line-height: 1.25; }
+.card h4 { margin: 0 0 3px; color: #0f6e56; font-size: 10.5pt; }
+.card ul { margin: 0; padding-left: 13px; }
+.card li { margin: 0 0 1px; }
+.card.amber { border-top-color: #b7791f; background: #fff7e0; border-color: #f0dcae; }
+.card.amber h4 { color: #8a5a12; }
 em.src, p.src { font-size: 8pt; color: #555; }
 """
 
