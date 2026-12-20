@@ -6,7 +6,7 @@ LaMP was built during AppQuest 2.0, from 25 Nov 2026, on top of earlier work by 
 
 - **Source:** [`ishmam259/LaMP.ai`](https://github.com/ishmam259/LaMP.ai) at commit `e8a4cec`, Ishmam's repository. Nothing was pushed back to it.
 - **History:** its engines, API, AI and eval began as a FinTechathon 2026 team prototype, co-built by Ishmam and Farhan Tahsin Khan, and then went to AIgnite Buildathon 2026 as a solo entry.
-- **Farhan's agreement:** pending. His written OK to reuse the shared work goes here as a screenshot once he sends it (task I0.6 in [`PROGRESS.md`](PROGRESS.md)). If he says no, the engines he co-wrote are rewritten (I0.6 follow-up).
+- **Farhan's agreement:** given. Farhan Tahsin Khan agreed to the team reusing the shared work in LaMP for AppQuest 2.0 (task I0.6 in [`PROGRESS.md`](PROGRESS.md)).
 
 ## How it was copied
 

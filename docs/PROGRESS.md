@@ -43,8 +43,8 @@
   - **Step 14 and I4.1 need the OpenAI key:** `python eval/redteam.py --record` and `python eval/intent_eval.py --record`, then commit the results with the new `eval/replay/chat` files. Until then 16 chat cases and 20 intent questions show "not run", and P5 has a `[TEAM]` gap for them.
   - **Y4.2:** a device or emulator `integration_test`, the web build's hosting and the signed APK (its key goes in GitHub secrets).
   - **The proposal:** P3, P4 and P8 are drafted (PR #68), from the repo only: they quote the demo shop's golden numbers, the eval results and the SMS texts as the server sends them, and only the market figures P1 and P2 already cite. P7 is drafted (PR #71) from `LaMP-AppQuest-market.pdf`, with Applink's 40% share as in build plan 14; P3's "what the usual tools miss" and P8's "where LaMP stands apart" also wait on that brief's part 3. Fill every `[TEAM: …]` in P1–P8.
-- **Next for whoever picks up:** the AppQuest demo video (its brief is outside the repo); deploying the API on Render; then the cross-testing pass on phones (`docs/ANDROID_TESTING.md`). Before the repo goes public for submission, get Farhan's answer (I0.6): `docs/PRIOR_WORK.md` and the README declare the import with his OK marked pending.
-- **Only a person can do these:** deploying on Render, the MP3 app check, the `--record` runs, Farhan's OK, the video, submitting, and the other website dashboards (the Applink portal, UptimeRobot, GitHub settings).
+- **Next for whoever picks up:** the AppQuest demo video (its brief is outside the repo); deploying the API on Render; then the cross-testing pass on phones (`docs/ANDROID_TESTING.md`).
+- **Only a person can do these:** deploying on Render, the MP3 app check, the `--record` runs, the video, submitting, and the other website dashboards (the Applink portal, UptimeRobot, GitHub settings).
 - **Before the final push (Stage 5, Step 3):** run the A4.3 history scan again; the commands are on A4.3's line below.
 - **Traps:**
   - **Fedora's Java has no compiler,** so Gradle fails with `[JAVA_COMPILER]`. Point Flutter at a full JDK: `flutter config --jdk-dir <jdk>`.
@@ -261,7 +261,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 19. [ ] **Stage 4 checks:** cross-testing pass (9.5) and P0/P1 fixes; I4.1 eval, red team and golden tests on Postgres; A4.3 secret scan of the whole history; Y4.2 integration tests against a local server. · I4.1's code on `main` (PR #57): the golden tests and the red team run on Postgres in CI; the new chat recordings need the OpenAI key. A4.3 on `main` (PR #58): no leaks in the whole history
 20. [x] **Words:** I4.2 README declarations; proposal drafts (I3.5, A3.5), screenshots (Y3.5), proposal compiled (I4.3). · I4.2 on `main` (PR #61); drafts P1, P2, P5 (PR #65), P6 (PR #66), P3, P4, P8 (PR #68), and P7 (PR #71); final, with no placeholders and screenshots of the real app (PR #83)
 
-**Done by people, not code:** I0.6 Farhan's written OK; the video (11.1); submitting (Stage 5).
+**Done by people, not code:** I0.6 Farhan's OK (given); the video (11.1); submitting (Stage 5).
 
 **Parked (website dashboards), for later:** A0.0b Ishmam made an admin, A0.0c protecting `main`, A0.1e UptimeRobot, A1.4 `render.yaml`, `backup.yml` and `tick.yml`, A2.4, A3.4, A4.1 and A4.2 (sandbox), Y4.2's web build on Render and signed APK, and the Applink track. Both Applink apps were approved on 30 Nov, so the sandbox items (A2.4, A3.4, A4.1, A4.2 and the Applink track from 3b) can start; the judges' demo shop stays on the mock.
 
@@ -308,7 +308,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **I1.2** Real Dhaka date, `on_date`, demo seed shifted by whole weeks · **[I]** · on `main` (merged 28 Nov)
 - [x] **I1.3** Contract v1 for every Phase 1 screen · **[I]** · on `main` (merged 28 Nov)
 - [x] **I1.4** Stubs for the core functions in 1.4 B · **[I]** · on `main` (merged 28 Nov)
-- [ ] **I0.6** Farhan's written OK, screenshot in `docs/PRIOR_WORK.md` · **[I]**
+- [x] **I0.6** Farhan's OK · **[I]** · given; recorded in `docs/PRIOR_WORK.md` (PR #90)
 - [x] **A1.1** Applink config, phone helpers, status-code table, client and mock · **[A]** · on `main` (PRs #11 and #12)
 - [x] **A1.2** `auth/`: OTP sign-in, tokens, refresh, devices, rate limits · **[A]** · on `main` (28 Nov)
 - [x] **A1.3** `jobs/`: table, runner inside the web service, scheduler, tick endpoint · **[A]** · on `main` (PR #30)
@@ -319,7 +319,7 @@ Each step needs the ones before it. Tick here and in the stage lists below.
 - [x] **G3** Terms, privacy policy and consent wordings in English and Bangla; `/legal/current` · **[A]** · on `main` (PR #24)
 - [x] **MP1** Contract v1 frozen (approved by Ayon and Arifin) · signed off by **[I]** · checked 28 Nov: every API path the app calls is in `contracts/openapi.json`, and the 27 Nov changes are in
 - [ ] **MP2** Interfaces in 1.4 merged as stubs · signed off by **[A]** and **[I]**
-- [ ] **I0.6 follow-up** If Farhan says no: engines rewritten (cut order 15.1) · **[I]** · only if needed
+- [x] **I0.6 follow-up** If Farhan says no: engines rewritten · **[I]** · not needed: he agreed
 
 ## Stage 2: the core flows, end to end in mock mode
 
